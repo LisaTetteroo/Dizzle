@@ -1,15 +1,27 @@
 
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlayerSetupService } from '../player-setup';
 import { FormsModule } from '@angular/forms';
-import { CellSymbol  as CellSymbolComponent } from '../cell-symbol/cell-symbol';
+import { CellSymbol as CellSymbolComponent } from '../cell-symbol/cell-symbol';
 
 type CellSymbol = 'gem' | 'bomb' | 'puzzle' | 'cross';
 
 interface BoardCell {
   value: number;
   symbol?: CellSymbol;
+}
+
+interface GameSnapshot {
+  selectedCells: Set<string>;
+  crossedCells: Set<string>;
+  scribbledBombs: Set<string>;
+  scoredCrossedCells: Set<string>;
+  scoredScribbledBombs: Set<string>;
+  isBombCheckMode: boolean;
+  gameFinished: boolean;
+  currentPlayerIndex: number;
+  currentRound: number;
 }
 
 @Component({
@@ -20,21 +32,37 @@ interface BoardCell {
 })
 
 export class Game {
-  
+
   private route = inject(ActivatedRoute);
   private playerSetup = inject(PlayerSetupService);
+  private undoSnapshot: GameSnapshot | null = null;
+
   gameId: string | null = this.route.snapshot.paramMap.get('id');
+
   selectedCells = new Set<string>();
   crossedCells = new Set<string>();
   scribbledBombs = new Set<string>();
   scoredCrossedCells = new Set<string>();
   scoredScribbledBombs = new Set<string>();
+
   isBombCheckMode = false;
   gameFinished = false;
+  showEmptyTurnConfirmation = false;
+
+  isTurnActionLocked = signal(false);
+
   currentPlayerIndex = 0;
   currentRound = 1;
   startingPlayerIndex = 0;
   restartStartingPlayerIndex = 0;
+
+  readonly columnBonuses: Record<number, number> = {
+    3: 5,
+    4: 10,
+    5: 5,
+    6: 10,
+    7: 5
+  };
 
   readonly boardRows: (BoardCell | null)[][] = [
     [
@@ -137,39 +165,45 @@ export class Game {
   }
 
   get completedColumns(): number[] {
-    const columnBonuses: Record<number, number> = {
-      3: 5,
-      4: 10,
-      5: 5,
-      6: 10,
-      7: 5
-    };
-
-    return Object.keys(columnBonuses)
+    return Object.keys(this.columnBonuses)
       .map(Number)
       .filter(column => {
-        const cells = this.boardCells.filter(cell => cell.column === column);
-        return cells.length > 0 && cells.every(cell => this.isCellCompleted(cell));
+        const cells = this.boardCells.filter(
+          cell => cell.column === column
+        );
+
+        return cells.length > 0 &&
+          cells.every(cell => this.isCellCompleted(cell));
       });
   }
 
   get columnBonus(): number {
-    const columnBonuses: Record<number, number> = {
-      3: 5,
-      4: 10,
-      5: 5,
-      6: 10,
-      7: 5
-    };
-
     return this.completedColumns.reduce(
-      (total, column) => total + columnBonuses[column],
+      (total, column) => total + this.columnBonuses[column],
       0
     );
   }
 
+  get rowBonusCalculation(): string {
+    return `${this.completedRows.length} × 10`;
+  }
+
+  get columnBonusCalculation(): string {
+    const counts = new Map<number, number>();
+
+    for (const column of this.completedColumns) {
+      const points = this.columnBonuses[column];
+      counts.set(points, (counts.get(points) ?? 0) + 1);
+    }
+
+    return [...counts.entries()]
+      .sort(([a], [b]) => b - a)
+      .map(([points, count]) => `${count} × ${points}`)
+      .join(' + ') || '0';
+  }
+
   get finalTotal(): number {
-    return this.currentTotal + this.rowBonus + this.columnBonus;
+    return this.currentTotal;
   }
 
   get playerNames(): string[] {
@@ -249,10 +283,21 @@ export class Game {
   get currentTotal(): number {
     return this.gemScore +
       this.scribbledBombScore +
-      this.puzzleScore;
+      this.puzzleScore +
+      this.rowBonus +
+      this.columnBonus;
   }
 
-  
+  get canUndo(): boolean {
+    const hasPendingBombs = [...this.scribbledBombs].some(
+      key => !this.scoredScribbledBombs.has(key)
+    );
+
+    return this.undoSnapshot !== null &&
+      this.selectedCells.size === 0 &&
+      !hasPendingBombs &&
+      !this.isTurnActionLocked();
+  }
 
   private isCellCompleted(cell: (typeof this.boardCells)[number]): boolean {
     return cell.symbol === 'cross' ||
@@ -290,7 +335,10 @@ export class Game {
 
   scribbleBomb(key: string): void {
     // A bomb cannot be scribbled if you already crossed it
-    if (this.crossedCells.has(key)) {
+    if (
+      this.crossedCells.has(key) ||
+      this.scoredScribbledBombs.has(key)
+    ) {
       return;
     }
 
@@ -340,27 +388,74 @@ export class Game {
     }
   }
 
+  handleTurnAction(): void {
+    if (
+      this.isTurnActionLocked() ||
+      this.gameFinished ||
+      this.showEmptyTurnConfirmation
+    ) {
+      return;
+    }
 
-finishTurn(): void {
-  // Cross off selected cells
-  const updatedCrossed = new Set(this.crossedCells);
-  this.selectedCells.forEach(key => updatedCrossed.add(key));
-  this.crossedCells = updatedCrossed;
-  this.selectedCells = new Set<string>();
+    if (!this.isBombCheckMode && this.selectedCells.size === 0) {
+      this.showEmptyTurnConfirmation = true;
+      return;
+    }
 
-  // Start bomb check
-  this.isBombCheckMode = true;
-
-  // Automatically confirm if no bombs remain
-  if (!this.hasAvailableBombs) {
-    this.confirmBombCheck();
+    this.executeTurnAction();
   }
-}
+
+  confirmEmptyTurn(): void {
+    if (!this.showEmptyTurnConfirmation) return;
+
+    this.showEmptyTurnConfirmation = false;
+    this.executeTurnAction();
+  }
+
+  cancelEmptyTurn(): void {
+    this.showEmptyTurnConfirmation = false;
+  }
+
+  private executeTurnAction(): void {
+    if (this.isTurnActionLocked() || this.gameFinished) {
+      return;
+    }
+
+    this.isTurnActionLocked.set(true);
+    this.saveUndoSnapshot();
+
+    if (this.isBombCheckMode) {
+      this.confirmBombCheck();
+    } else {
+      this.finishTurn();
+    }
+
+    setTimeout(() => {
+      this.isTurnActionLocked.set(false);
+    }, 500);
+  }
+
+  finishTurn(): void {
+    // Cross off selected cells
+    const updatedCrossed = new Set(this.crossedCells);
+    this.selectedCells.forEach(key => updatedCrossed.add(key));
+    this.crossedCells = updatedCrossed;
+    this.selectedCells = new Set<string>();
+
+    // Start bomb check
+    this.isBombCheckMode = true;
+
+    // Automatically confirm if no bombs remain
+    if (!this.hasAvailableBombs) {
+      this.confirmBombCheck();
+    }
+  }
 
 
   restartLevel(startingPlayerIndex: number = this.startingPlayerIndex): void {
     this.startingPlayerIndex = startingPlayerIndex;
     this.restartStartingPlayerIndex = startingPlayerIndex;
+    this.undoSnapshot = null;
 
     this.currentPlayerIndex = 0;
     this.currentRound = 1;
@@ -376,6 +471,40 @@ finishTurn(): void {
     this.gameFinished = false;
   }
 
+  undoLastAction(): void {
+    if (!this.canUndo || !this.undoSnapshot) return;
+
+    const snapshot = this.undoSnapshot;
+
+    this.selectedCells = new Set(snapshot.selectedCells);
+    this.crossedCells = new Set(snapshot.crossedCells);
+    this.scribbledBombs = new Set(snapshot.scribbledBombs);
+    this.scoredCrossedCells = new Set(snapshot.scoredCrossedCells);
+    this.scoredScribbledBombs = new Set(snapshot.scoredScribbledBombs);
+
+    this.isBombCheckMode = snapshot.isBombCheckMode;
+    this.gameFinished = snapshot.gameFinished;
+    this.currentPlayerIndex = snapshot.currentPlayerIndex;
+    this.currentRound = snapshot.currentRound;
+
+    this.undoSnapshot = null;
+  }
+
+  private saveUndoSnapshot(): void {
+    this.undoSnapshot = {
+      selectedCells: new Set(this.selectedCells),
+      crossedCells: new Set(this.crossedCells),
+      scribbledBombs: new Set(this.scribbledBombs),
+      scoredCrossedCells: new Set(this.scoredCrossedCells),
+      scoredScribbledBombs: new Set(this.scoredScribbledBombs),
+      isBombCheckMode: this.isBombCheckMode,
+      gameFinished: this.gameFinished,
+      currentPlayerIndex: this.currentPlayerIndex,
+      currentRound: this.currentRound
+    };
+
+
+  }
 
 
 }

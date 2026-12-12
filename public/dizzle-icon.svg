@@ -1,0 +1,10 @@
+<svg class="app-icon" viewBox="0 0 48 48">
+    <rect x="2" y="2" width="44" height="44"
+            rx="10" fill="#24618a"/>
+
+    <circle cx="13" cy="13" r="4" fill="white"/>
+    <circle cx="35" cy="13" r="4" fill="white"/>
+    <circle cx="24" cy="24" r="4" fill="white"/>
+    <circle cx="13" cy="35" r="4" fill="white"/>
+    <circle cx="35" cy="35" r="4" fill="white"/>
+  </svg>

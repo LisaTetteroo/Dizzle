@@ -181,7 +181,7 @@
     z-index: 1;
     fill: none;
     stroke: #24618a;
-    stroke-width: 2.5;
+    stroke-width: 2.8;
     pointer-events: none;
 }
 
@@ -260,10 +260,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: clamp(16px, 3cqh, 28px);
-    font-weight: 700;
-    color: #24618a;
     user-select: none;
+}
+
+.row-bonus app-cell-symbol,
+.column-bonus app-cell-symbol {
+    width: 80%;
+    height: 80%;
 }
 
 /* =========================
@@ -331,13 +334,13 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 18px 0;
-    font-size: 24px;
+    padding: 8px 0;
+    font-size: 20px;
     font-weight: 450;
 }
 
 .score-item strong {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 500;
 }
 
@@ -349,9 +352,13 @@
     font-weight: 650;
 }
 
+.score-panel .score-item:has(+ hr) {
+    padding-bottom: 16px;
+}
+
 .score-panel .score-total {
-    margin: 12px -20px -20px;
-    padding: 20px;
+    margin: 0 -20px -20px;
+    padding: 12px 20px;
     background: #f0f7fc;
     border-top: 1px solid #dce4ec;
 }
@@ -367,16 +374,10 @@
 }
 
 .score-description {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.score-description {
     display: grid;
-    grid-template-columns: 54px auto;
+    grid-template-columns: 40px auto;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 
 .puzzle-pair {
@@ -386,16 +387,54 @@
 }
 
 .score-description .puzzle-pair app-cell-symbol {
-    width: 26px;
-    height: 26px;
+    width: 19px;
+    height: 19px;
+}
+
+.score-description>app-cell-symbol {
+    width: 40px;
+    height: 40px;
 }
 
 /* =========================
    Turn action button
    ========================= */
 
-.finish-turn-button {
+.undo-button {
     margin-top: auto;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 12px;
+
+    background: transparent;
+    color: #24618a;
+
+    border: 2px solid #24618a;
+    border-radius: 10px;
+
+    font-size: 20px;
+    font-weight: 600;
+
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.undo-button svg {
+    width: 23px;
+    height: 20px;
+    stroke-width: 2.2;
+    flex-shrink: 0;
+    transform: translateY(2px);
+    margin-right: 4px;
+}
+
+.undo-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.finish-turn-button {
+    margin-top: 8px;
     width: 100%;
     min-height: 76px;
     padding: 12px;
@@ -418,6 +457,69 @@
 }
 
 /* =========================
+   Empty turn confirmation
+   ========================= */
+
+.empty-turn-popup {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    width: 440px;
+    max-width: 90vw;
+    box-sizing: border-box;
+    padding: 28px;
+
+    background: white;
+    color: #19384e;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+
+    text-align: center;
+}
+
+.empty-turn-popup h2,
+.empty-turn-popup p {
+    margin: 0;
+}
+
+.empty-turn-popup p {
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.empty-turn-actions {
+    display: flex;
+    gap: 16px;
+}
+
+.empty-turn-actions button {
+    flex: 1;
+    min-height: 48px;
+    padding: 12px 16px;
+
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.empty-turn-actions .cancel-button {
+    background: white;
+    color: #24618a;
+    border: 1px solid #9abfd9;
+}
+
+.empty-turn-actions .confirm-button {
+    background: #24618a;
+    color: white;
+    border: 1px solid #24618a;
+}
+
+/* =========================
    Game over popup
    ========================= */
 
@@ -437,7 +539,7 @@
 .game-over-popup {
     background: white;
     color: #19384e;
-    width: 800px;
+    width: 880px;
     max-width: 90vw;
     max-height: 90vh;
     box-sizing: border-box;
@@ -449,26 +551,43 @@
 
 .game-over-content {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 28px;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
     margin-top: 24px;
 }
 
 .game-over-score {
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.game-over-score > h3:first-child {
+    margin: 0 0 24px;
+    font-size: 22px;
+    font-weight: 650;
 }
 
 .game-over-actions {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
     border-left: 1px solid #dce7ef;
-    padding-left: 28px;
+    padding-left: 40px;
+}
+
+.game-over-actions h3 {
+    margin: 0;
+}
+
+.game-over-actions .undo-button {
+    margin-top: 0;
 }
 
 .game-over-popup h2 {
     margin-top: 0;
     text-align: center;
+     font-size: 30px;
 }
 
 .game-over-popup h3 {
@@ -480,7 +599,7 @@
     padding: 14px 16px;
     border-radius: 8px;
     font-family: inherit;
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 500;
     cursor: pointer;
 }
@@ -511,21 +630,24 @@
 }
 
 .game-over-actions hr {
-    width: 100%;
+    width: 85%;
     border: none;
     border-top: 1px solid #dce7ef;
+    margin: 4px auto;
 }
 
 .game-over-score .score-item {
-    padding: 10px 0;
+     padding: 0 16px 0 32px;
     font-size: 20px;
+    flex: 1;
 }
 
 .game-over-score .score-total {
     background: #edf7fc;
     border-radius: 8px;
-    padding: 16px;
-    margin-top: 16px;
+    padding: 8px 16px;
+    margin-top: 24px;
+    font-size: 26px;
 }
 
 .game-over-score hr {

@@ -1,6 +1,6 @@
 {
-  "name": "Dizzle-scorecard",
-  "short_name": "Dizzle-scorecard",
+  "name": "Dizzle",
+  "short_name": "Dizzle",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
