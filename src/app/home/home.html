@@ -1,0 +1,51 @@
+<div class="app-container">
+  <header class="app-header">
+    <h1>Score Keeper</h1>
+    <p>Your game, your score.</p>
+  </header>
+
+  <main>
+    <section class="player-setup">
+      <h2>Players</h2>
+
+      <label for="playerCount">Number of players</label>
+      <select id="playerCount" [ngModel]="playerCount" (ngModelChange)="updatePlayerCount($event)">
+
+        <option [ngValue]="1">1 player</option>
+        <option [ngValue]="2">2 players</option>
+        <option [ngValue]="3">3 players</option>
+        <option [ngValue]="4">4 players</option>
+      </select>
+
+      <div class="player-list">
+        @for (name of playerNames; track $index; let i = $index) {
+        <div class="player-input">
+          <label [for]="'player-' + i">
+            Starting player {{ i + 1 }}
+          </label>
+
+          <input [id]="'player-' + i" type="text" [(ngModel)]="playerNames[i]" (ngModelChange)="savePlayers()">
+        </div>
+        }
+      </div>
+    </section>
+
+    <section class="game-selection">
+      <h2>Select a game</h2>
+
+      <div class="game-list">
+        <button class="game-card" routerLink="/game/1">
+          <span class="game-icon">🎲</span>
+          <span class="game-name">Game 1</span>
+          <span class="game-description">Score sheet 1</span>
+        </button>
+
+        <button class="game-card" routerLink="/game/2">
+          <span class="game-icon">🎲</span>
+          <span class="game-name">Game 2</span>
+          <span class="game-description">Score sheet 2</span>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>

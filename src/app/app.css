@@ -1,0 +1,26 @@
+
+:host {
+  display: block;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+  background: white;
+  border-bottom: 1px solid #dce4ec;
+}
+
+.app-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #20354a;
+}

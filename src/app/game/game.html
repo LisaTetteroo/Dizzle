@@ -1,0 +1,285 @@
+<div class="game-page">
+
+    <header class="game-header">
+        <button routerLink="/">← Games</button>
+        <h1>Level {{ gameId }}</h1>
+    </header>
+
+    <div class="game-layout">
+
+        <!-- Left column -->
+        <section class="board-section">
+
+            <!-- Round tracker -->
+            <div class="round-tracker">
+                <span class="round-label">Round</span>
+
+                @for (marker of roundMarkers; track $index; let i = $index) {
+                <div class="round-marker" [class.active]="marker === '/'" [class.completed]="marker === 'X'">
+
+                    @if (marker === 'X') {
+                    <span class="round-check">✓</span>
+                    } @else {
+                    <span class="round-number">{{ i + 1 }}</span>
+                    }
+
+                </div>
+                }
+            </div>
+
+            <!-- Game board -->
+            <main class="board-container">
+                <div class="board-grid">
+
+                    <!-- Row bonuses -->
+                    @for (row of [2, 4, 5, 7]; track row) {
+                    <div class="row-bonus" [style.grid-row]="row" [style.grid-column]="1">
+                        10 →
+                    </div>
+                    }
+
+                    <!-- Board cells -->
+                    @for (cell of boardCells; track cell.key) {
+                    <div class="board-cell" [style.grid-row]="cell.row" [style.grid-column]="cell.column + 1"
+                        [class.selected]="selectedCells.has(cell.key)"
+                        [class.crossed]="crossedCells.has(cell.key) || cell.symbol === 'cross'"
+                        (click)="handleBoardTap(cell.key)"
+                        [class.scribbled]="scribbledBombs.has(cell.key)"
+                        [class.scribble-pending]="scribbledBombs.has(cell.key) 
+                            && !scoredScribbledBombs.has(cell.key)
+                            && isBombCheckMode">
+
+
+
+
+                        @if (cell.value > 0) {
+                        <svg class="die-face" viewBox="0 0 100 100">
+
+                            @if (cell.value >= 2) {
+                            <circle cx="27" cy="27" r="8.5" />
+                            <circle cx="73" cy="73" r="8.5" />
+                            }
+
+                            @if (cell.value >= 4) {
+                            <circle cx="73" cy="27" r="8.5" />
+                            <circle cx="27" cy="73" r="8.5" />
+                            }
+
+                            @if (cell.value === 6) {
+                            <circle cx="27" cy="50" r="8.5" />
+                            <circle cx="73" cy="50" r="8.5" />
+                            }
+
+                            @if (cell.value % 2 === 1) {
+                            <circle cx="50" cy="50" r="8.5" />
+                            }
+
+                        </svg>
+                        }
+
+
+                        @if (crossedCells.has(cell.key) || cell.symbol === 'cross') {
+                        <span class="cross-overlay">×</span>
+                        }
+
+                        @if (scribbledBombs.has(cell.key)) {
+                        <svg class="scribble-overlay" viewBox="0 0 100 100">
+                            <path 
+                            d="M 18 34
+                            C 44 2 96 16 77 40
+                            S 9 65 21 79
+                            S 96 65 82 32
+                            S 11 14 19 44
+                            S 85 91 81 63
+                            S 12 38 27 22
+                            S 90 43 63 77" 
+                            fill="none" stroke="currentColor" stroke-width="4.5" 
+                            stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        }
+
+                        @if (cell.symbol && cell.symbol !== 'cross') {
+                        <span class="cell-symbol">
+                            <app-cell-symbol
+                                [type]="cell.symbol">
+                            </app-cell-symbol>
+                        </span>
+}
+
+                    </div>
+                    }
+
+                    <!-- Column bonuses -->
+                    @for (bonus of [5, 10, 5, 10, 5]; track $index) {
+                    <div class="column-bonus" [style.grid-row]="8" [style.grid-column]="$index + 4">
+                        ↑ {{ bonus }}
+                    </div>
+                    }
+
+                </div>
+            </main>
+
+        </section>
+
+        <!-- Right column -->
+        <aside class="game-sidebar">
+
+            <!-- Current player -->
+            <div class="current-player">
+                <span>Current player</span>
+                <strong>{{ currentPlayerName }}</strong>
+            </div>
+
+            <!-- Current score -->
+            <div class="score-panel">
+                <h2>Current score</h2>
+
+                <div class="score-item">
+                    <span class="score-description">
+                        <app-cell-symbol type="gem"></app-cell-symbol>
+                        <span>{{ gemCount }} × 3</span>
+                    </span>
+                    <strong>{{ gemScore }}</strong>
+                </div>
+
+                <div class="score-item">
+                    <span class="score-description">
+                        <app-cell-symbol type="bomb"></app-cell-symbol>
+                        <span>{{ scribbledBombCount }} × −2</span>
+                    </span>
+                    <strong>{{ scribbledBombScore }}</strong>
+                </div>
+
+                <div class="score-item">
+                    <span class="score-description">
+                        <span class="puzzle-pair">
+                            <app-cell-symbol type="puzzle"></app-cell-symbol>
+                            <app-cell-symbol type="puzzle"></app-cell-symbol>
+                        </span>
+                        <span>{{ puzzlePairComplete ? 1 : 0 }} × 10</span>
+                    </span>
+                    <strong>{{ puzzleScore }}</strong>
+                </div>
+
+                <hr>
+
+                <div class="score-total">
+                    <span>Total</span>
+                    <strong>{{ currentTotal }}</strong>
+                </div>
+            </div>
+
+            <!-- Turn action -->
+            <button class="finish-turn-button" [class.bomb-check-button]="isBombCheckMode"
+                (click)="isBombCheckMode ? confirmBombCheck() : finishTurn()">
+                {{ isBombCheckMode ? 'Bombs checked' : 'Finish turn' }}
+            </button>
+
+        </aside>
+
+    </div>
+</div>
+
+<!-- Game over popup -->
+@if (gameFinished) {
+    <div class="game-over-overlay">
+        <div class="game-over-popup">
+
+            <h2>Game finished!</h2>
+
+            <div class="game-over-content">
+
+                <!-- Left column: score breakdown -->
+                <div class="game-over-score">
+
+                    <h3>Score breakdown</h3>
+
+                    <div class="score-item">
+                        <span class="score-description">
+                            <app-cell-symbol type="gem"></app-cell-symbol>
+                            <span>{{ gemCount }} × 3</span>
+                        </span>
+                        <strong>{{ gemScore }}</strong>
+                    </div>
+
+                    <div class="score-item">
+                        <span class="score-description">
+                            <app-cell-symbol type="bomb"></app-cell-symbol>
+                            <span>{{ scribbledBombCount }} × −2</span>
+                        </span>
+                        <strong>{{ scribbledBombScore }}</strong>
+                    </div>
+
+                    <div class="score-item">
+                        <span class="score-description">
+                            <span class="puzzle-pair">
+                                <app-cell-symbol type="puzzle"></app-cell-symbol>
+                                <app-cell-symbol type="puzzle"></app-cell-symbol>
+                            </span>
+                            <span>{{ puzzlePairComplete ? 1 : 0 }} × 10</span>
+                        </span>
+                        <strong>{{ puzzleScore }}</strong>
+                    </div>
+
+                    <hr>
+
+                    <h3>End-game bonuses</h3>
+
+                    <div class="score-item">
+                        <span>Completed rows ({{ completedRows.length }})</span>
+                        <strong>+{{ rowBonus }}</strong>
+                    </div>
+
+                    <div class="score-item">
+                        <span>Completed columns ({{ completedColumns.length }})</span>
+                        <strong>+{{ columnBonus }}</strong>
+                    </div>
+
+                    <div class="score-total">
+                        <span>Final total</span>
+                        <strong>{{ finalTotal }}</strong>
+                    </div>
+
+                </div>
+
+                <!-- Right column: restart options -->
+                <div class="game-over-actions">
+
+                    <h3>Play again</h3>
+
+                    <button class="restart-button"
+                            (click)="restartLevel()">
+                        Restart with same starting player
+                    </button>
+
+                    <hr>
+
+                    <label for="startingPlayer">
+                        Choose a different starting player
+                    </label>
+
+                    <select id="startingPlayer"
+                            [(ngModel)]="restartStartingPlayerIndex">
+                        @for (player of playerNames; track $index) {
+                            <option [ngValue]="$index">{{ player }}</option>
+                        }
+                    </select>
+
+                    <button class="restart-button"
+                            (click)="restartLevel(restartStartingPlayerIndex)">
+                        Restart with selected player
+                    </button>
+
+                    <button class="back-button" routerLink="/">
+                        Back to level selection
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+}
+
+
