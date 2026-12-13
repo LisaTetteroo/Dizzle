@@ -111,20 +111,20 @@
                     }
 
                     <!-- Column bonuses -->
-                    @for (column of [3, 4, 5, 6, 7]; track column) {
-                        <div class="column-bonus"
-                            [style.grid-row]="8"
-                            [style.grid-column]="column + 1">
+                @for (column of [3, 4, 5, 6, 7]; track column) {
+                    <div class="column-bonus"
+                        [style.grid-row]="8"
+                        [style.grid-column]="column + 1">
 
-                            <app-cell-symbol
-                                type="column-arrow"
-                                [points]="columnBonuses[column]"
-                                [color]="completedColumns.includes(column) ? '#24618a' : '#9abfd9'"
-                                [textColor]="completedColumns.includes(column) ? '#ffffff' : '#19384e'">
-                            </app-cell-symbol>
+                        <app-cell-symbol
+                            type="column-arrow"
+                            [points]="columnBonuses[column]"
+                            [color]="completedColumns.includes(column) ? '#24618a' : '#9abfd9'"
+                            [textColor]="completedColumns.includes(column) ? '#ffffff' : '#19384e'">
+                        </app-cell-symbol>
 
-                        </div>
-                    }
+                    </div>
+                }
 
                 </div>
             </main>
@@ -226,7 +226,7 @@
 
 <!-- Empty turn confirmation -->
 @if (showEmptyTurnConfirmation) {
-    <div class="game-over-overlay">
+    <div class="popup-overlay">
         <div class="empty-turn-popup"
              role="dialog"
              aria-modal="true"
@@ -261,11 +261,10 @@
 
 <!-- Game over popup -->
 @if (gameFinished) {
-<div class="game-over-overlay">
+<div class="popup-overlay">
     <div class="game-over-popup">
 
         <h2>Game finished!</h2>
-
         <div class="game-over-content">
 
             <!-- Left column: score breakdown -->

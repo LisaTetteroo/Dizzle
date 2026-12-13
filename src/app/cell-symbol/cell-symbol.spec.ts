@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CellSymbol } from './cell-symbol';
+import { describe, beforeEach, it, expect } from 'vitest';
 
 describe('CellSymbol', () => {
   let component: CellSymbol;
@@ -12,6 +13,7 @@ describe('CellSymbol', () => {
 
     fixture = TestBed.createComponent(CellSymbol);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('type', 'gem')
     await fixture.whenStable();
   });
 

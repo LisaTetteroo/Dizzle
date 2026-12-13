@@ -82,6 +82,20 @@
     margin-right: 16px;
 }
 
+.round-number {
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1;
+    transform: translateY(-1px);
+}
+
+.round-check {
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1;
+    transform: translateY(-1px);
+}
+
 .round-marker {
     display: flex;
     align-items: center;
@@ -94,13 +108,6 @@
     color: #526c83;
 }
 
-.round-number {
-    font-size: 26px;
-    font-weight: 500;
-    line-height: 1;
-    transform: translateY(-1px);
-}
-
 .round-marker.active {
     background: #24618a;
     color: white;
@@ -111,16 +118,11 @@
     color: #24618a;
 }
 
-.round-check {
-    font-size: 30px;
-    font-weight: 600;
-    line-height: 1;
-    transform: translateY(-1px);
-}
-
 /* =========================
    Game board
    ========================= */
+
+/* Board container and grid */
 
 .board-container {
     display: flex;
@@ -148,6 +150,8 @@
     box-sizing: border-box;
 }
 
+/* Board cells and states */
+
 .board-cell {
     min-width: 0;
     min-height: 0;
@@ -174,6 +178,19 @@
     box-shadow: inset 0 0 0 2px #24618a;
 }
 
+.board-cell.crossed,
+.board-cell.scribbled {
+    background: #e0eff9;
+    border-color: #9abfd9;
+}
+
+.board-cell.scribble-pending {
+    background: #a5d2ec;
+    border-color: #24618a;
+    box-shadow: inset 0 0 0 2px #24618a;
+}
+
+/* Die face and states */
 .die-face {
     width: 100%;
     height: 100%;
@@ -189,23 +206,12 @@
     fill: #24618a;
 }
 
-.board-cell.crossed,
-.board-cell.scribbled {
-    background: #e0eff9;
-    border-color: #9abfd9;
-}
-
 .board-cell.crossed .die-face,
 .board-cell.scribbled .die-face {
     opacity: 0.5;
 }
 
-.board-cell.scribble-pending {
-    background: #a5d2ec;
-    border-color: #24618a;
-    box-shadow: inset 0 0 0 2px #24618a;
-}
-
+/* Cell symbols */
 .cell-symbol {
     position: absolute;
     inset: 5%;
@@ -213,6 +219,7 @@
     pointer-events: none;
 }
 
+/* cell overlays */
 .cross-overlay {
     position: absolute;
     inset: 0;
@@ -280,21 +287,23 @@
     min-height: 0;
 }
 
+/* =========================
+   Current Player
+   ========================= */
+
 .current-player {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
-
-    height: 76px;
+    align-self: stretch;
     flex-shrink: 0;
+
     min-height: 88px;
     box-sizing: border-box;
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+
+    gap: 4px;
     padding: 12px 16px;
+
     background: white;
     border-radius: 10px;
 }
@@ -311,7 +320,7 @@
 }
 
 /* =========================
-   Score panel
+   Current score panel
    ========================= */
 
 .score-panel {
@@ -329,6 +338,23 @@
     font-weight: 650;
 }
 
+.score-panel hr {
+    display: none;
+}
+
+.score-panel .score-item:has(+ hr) {
+    padding-bottom: 16px;
+}
+
+.score-panel .score-total {
+    margin: 0 -20px -20px;
+    padding: 12px 20px;
+    background: #f0f7fc;
+    border-top: 1px solid #dce4ec;
+}
+
+
+
 .score-item {
     display: flex;
     justify-content: space-between;
@@ -338,6 +364,10 @@
     font-size: 20px;
     font-weight: 450;
 }
+
+/* ===========--==============
+   Score style game and pop-up
+   ===============--========== */
 
 .score-item strong {
     font-size: 24px;
@@ -352,25 +382,10 @@
     font-weight: 650;
 }
 
-.score-panel .score-item:has(+ hr) {
-    padding-bottom: 16px;
-}
-
-.score-panel .score-total {
-    margin: 0 -20px -20px;
-    padding: 12px 20px;
-    background: #f0f7fc;
-    border-top: 1px solid #dce4ec;
-}
-
 .score-total strong {
     font-size: 34px;
     font-weight: 600;
     color: #24618a;
-}
-
-.score-panel hr {
-    display: none;
 }
 
 .score-description {
@@ -378,6 +393,11 @@
     grid-template-columns: 40px auto;
     align-items: center;
     gap: 10px;
+}
+
+.score-description>app-cell-symbol {
+    width: 40px;
+    height: 40px;
 }
 
 .puzzle-pair {
@@ -389,11 +409,6 @@
 .score-description .puzzle-pair app-cell-symbol {
     width: 19px;
     height: 19px;
-}
-
-.score-description>app-cell-symbol {
-    width: 40px;
-    height: 40px;
 }
 
 /* =========================
@@ -454,6 +469,23 @@
 
 .finish-turn-button.bomb-check-button {
     background: #b66b24;
+}
+
+/* =========================
+   Game overlay
+   ========================= */
+
+.popup-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, 0.6);
+    padding: 20px;
 }
 
 /* =========================
@@ -523,18 +555,7 @@
    Game over popup
    ========================= */
 
-.game-over-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    background: rgba(0, 0, 0, 0.6);
-    padding: 20px;
-}
+/*Layout and headings*/
 
 .game-over-popup {
     background: white;
@@ -549,6 +570,16 @@
     overflow-y: auto;
 }
 
+.game-over-popup h2 {
+    margin-top: 0;
+    text-align: center;
+    font-size: 30px;
+}
+
+.game-over-popup h3 {
+    margin-bottom: 12px;
+}
+
 .game-over-content {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -556,17 +587,45 @@
     margin-top: 24px;
 }
 
+/* ===================================
+   Game over score breakdown
+   =================================== */
+
 .game-over-score {
     min-width: 0;
     display: flex;
     flex-direction: column;
 }
 
-.game-over-score > h3:first-child {
+.game-over-score hr {
+    border: none;
+    border-top: 1px solid #dce7ef;
+    margin: 16px 0;
+}
+
+.game-over-score>h3:first-child {
     margin: 0 0 24px;
     font-size: 22px;
     font-weight: 650;
 }
+
+.game-over-score .score-item {
+    padding: 0 16px 0 32px;
+    font-size: 20px;
+    flex: 1;
+}
+
+.game-over-score .score-total {
+    background: #edf7fc;
+    border-radius: 8px;
+    padding: 8px 16px;
+    margin-top: 24px;
+    font-size: 26px;
+}
+
+/* =================================
+   Game over  actions (column right)
+   ================================= */
 
 .game-over-actions {
     display: flex;
@@ -580,18 +639,11 @@
     margin: 0;
 }
 
-.game-over-actions .undo-button {
-    margin-top: 0;
-}
-
-.game-over-popup h2 {
-    margin-top: 0;
-    text-align: center;
-     font-size: 30px;
-}
-
-.game-over-popup h3 {
-    margin-bottom: 12px;
+.game-over-actions hr {
+    width: 85%;
+    border: none;
+    border-top: 1px solid #dce7ef;
+    margin: 4px auto;
 }
 
 .game-over-actions button {
@@ -602,6 +654,10 @@
     font-size: 18px;
     font-weight: 500;
     cursor: pointer;
+}
+
+.game-over-actions .undo-button {
+    margin-top: 0;
 }
 
 .game-over-actions .restart-button {
@@ -627,31 +683,4 @@
     font-family: inherit;
     font-size: 16px;
     box-sizing: border-box;
-}
-
-.game-over-actions hr {
-    width: 85%;
-    border: none;
-    border-top: 1px solid #dce7ef;
-    margin: 4px auto;
-}
-
-.game-over-score .score-item {
-     padding: 0 16px 0 32px;
-    font-size: 20px;
-    flex: 1;
-}
-
-.game-over-score .score-total {
-    background: #edf7fc;
-    border-radius: 8px;
-    padding: 8px 16px;
-    margin-top: 24px;
-    font-size: 26px;
-}
-
-.game-over-score hr {
-    border: none;
-    border-top: 1px solid #dce7ef;
-    margin: 16px 0;
 }

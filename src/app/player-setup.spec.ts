@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { PlayerSetup } from './player-setup';
+import { PlayerSetupService } from './player-setup';
+import { describe, beforeEach, it, expect } from 'vitest';
 
-describe('PlayerSetup', () => {
-  let service: PlayerSetup;
+describe('PlayerSetupService', () => {
+  let service: PlayerSetupService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(PlayerSetup);
+    service = TestBed.inject(PlayerSetupService);
   });
 
   it('should be created', () => {
