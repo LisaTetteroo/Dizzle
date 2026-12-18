@@ -4,13 +4,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlayerSetupService } from '../player-setup';
 import { FormsModule } from '@angular/forms';
 import { CellSymbol as CellSymbolComponent } from '../cell-symbol/cell-symbol';
-
-type CellSymbol = 'gem' | 'bomb' | 'puzzle' | 'cross';
-
-interface BoardCell {
-  value: number;
-  symbol?: CellSymbol;
-}
+import { CellSymbol, BoardCell, RowBonus, GemType, PuzzleSet, PuzzleColor } from '../models/board.model';
+import { boardRows, rowBonuses, columnBonuses, gemTypes, puzzleSets } from '../levels/level-1.config';
 
 interface GameSnapshot {
   selectedCells: Set<string>;
@@ -44,89 +39,7 @@ export class Game {
     ======*/
   gameId: string | null = this.route.snapshot.paramMap.get('id');
 
-  readonly columnBonuses: Record<number, number> = {
-    3: 5,
-    4: 10,
-    5: 5,
-    6: 10,
-    7: 5
-  };
-
-  readonly boardRows: (BoardCell | null)[][] = [
-    [
-      null, null,
-      { value: 2 }, { value: 1 },
-      null,
-      { value: 3 }, { value: 5 },
-      null, null
-    ],
-    [
-      { value: 5, symbol: 'gem' },
-      { value: 6 },
-      { value: 4 },
-      { value: 5 },
-      { value: 6 },
-      { value: 4 },
-      { value: 3, symbol: 'puzzle' },
-      { value: 2 },
-      { value: 3, symbol: 'gem' }
-    ],
-    [
-      null,
-      { value: 3, symbol: 'bomb' },
-      { value: 1, symbol: 'gem' },
-      { value: 3 },
-      { value: 4 },
-      { value: 5 },
-      { value: 1 },
-      { value: 5, symbol: 'bomb' },
-      null
-    ],
-    [
-      { value: 6, symbol: 'gem' },
-      { value: 5 },
-      { value: 3 },
-      { value: 6 },
-      { value: 0, symbol: 'cross' },
-      { value: 1 },
-      { value: 2 },
-      { value: 4 },
-      { value: 3 }
-    ],
-    [
-      { value: 2 },
-      { value: 1 },
-      { value: 5 },
-      { value: 5 },
-      { value: 0, symbol: 'cross' },
-      { value: 2 },
-      { value: 4 },
-      { value: 6 },
-      { value: 1, symbol: 'gem' }
-    ],
-    [
-      null,
-      { value: 4, symbol: 'bomb' },
-      { value: 6 },
-      { value: 2 },
-      { value: 3 },
-      { value: 6 },
-      { value: 3, symbol: 'gem' },
-      { value: 2, symbol: 'bomb' },
-      null
-    ],
-    [
-      { value: 4, symbol: 'gem' },
-      { value: 6 },
-      { value: 1, symbol: 'puzzle' },
-      { value: 2 },
-      { value: 5 },
-      { value: 4 },
-      { value: 1 },
-      { value: 6 },
-      { value: 2, symbol: 'gem' }
-    ]
-  ];
+  readonly boardRows = boardRows;
 
   readonly boardCells = this.boardRows.flatMap((columns, row) =>
     columns
@@ -138,6 +51,12 @@ export class Game {
       }) : null)
       .filter(cell => cell !== null)
   );
+
+  readonly rowBonuses = rowBonuses;
+  readonly columnBonuses = columnBonuses;
+  readonly bonusColums = Object.keys(this.columnBonuses).map(Number);
+  readonly gemTypes = gemTypes;
+  readonly puzzleSets = puzzleSets;
 
   /*===========
     States
@@ -168,7 +87,6 @@ export class Game {
   /*=======
     Getters
     =======*/
-
   // Player and round getters //
   get roundMarkers(): string[] {
     return Array.from({ length: this.totalRounds }, (_, index) => {
@@ -202,26 +120,37 @@ export class Game {
   }
 
   // Board getters //
-  get completedRows(): number[] {
-    const bonusRows = [2, 4, 5, 7];
+  // Board getters //
+  get scoreItemCount(): number {
+    const countGemPuzzle = this.gemTypes.length + this.puzzleSets.length;
+    const bombCount = this.hasBombs ? 1 : 0;
 
-    return bonusRows.filter(row => {
-      const cells = this.boardCells.filter(cell => cell.row === row);
-      return cells.length > 0 && cells.every(cell => this.isCellCompleted(cell));
-    });
+    return countGemPuzzle + bombCount + 2;
+  }
+
+  get hasBombs(): boolean {
+    return this.boardCells.some(cell => cell.symbol === 'bomb');
+  }
+
+  get completedRows(): RowBonus[] {
+    return this.rowBonuses.filter(bonusRow =>
+      this.boardCells.filter(cell =>
+        cell.row === bonusRow.row && bonusRow.columns.includes(cell.column)
+      ).every(
+        cell => this.isCellCompleted(cell)
+      )
+    );
   }
 
   get completedColumns(): number[] {
-    return Object.keys(this.columnBonuses)
-      .map(Number)
-      .filter(column => {
-        const cells = this.boardCells.filter(
-          cell => cell.column === column
-        );
+    return this.bonusColums.filter(column => {
+      const cells = this.boardCells.filter(
+        cell => cell.column === column
+      );
 
-        return cells.length > 0 &&
-          cells.every(cell => this.isCellCompleted(cell));
-      });
+      return cells.length > 0 &&
+        cells.every(cell => this.isCellCompleted(cell));
+    });
   }
 
   get hasAvailableBombs(): boolean {
@@ -232,16 +161,27 @@ export class Game {
     );
   }
 
+  get completedGems() {
+    return this.boardCells.filter(cell =>
+      cell.symbol === 'gem' && this.isCellCompleted(cell));
+  }
+
+  get completedPuzzleSets(): PuzzleSet[] {
+    return this.puzzleSets.filter(set =>
+      this.puzzleCountByColor(set.color) === set.amount
+    );
+  }
+
   // Scoring getters //
   get gemCount(): number {
-    return this.boardCells.filter(cell =>
-      cell.symbol === 'gem' &&
-      this.scoredCrossedCells.has(cell.key)
-    ).length;
+    return this.completedGems.length;
   }
 
   get gemScore(): number {
-    return this.gemCount * 3;
+    return this.completedGems.reduce(
+      (total, gem) => total + (gem.gem ?? 0),
+      0
+    );
   }
 
   get scribbledBombCount(): number {
@@ -251,27 +191,19 @@ export class Game {
   get scribbledBombScore(): number {
     return this.scribbledBombCount * -2;
   }
-  get puzzlePairComplete(): boolean {
-    const puzzleCells = this.boardCells.filter(cell =>
-      cell.symbol === 'puzzle'
-    );
-
-    return puzzleCells.length === 2 &&
-      puzzleCells.every(cell =>
-        this.scoredCrossedCells.has(cell.key)
-      );
-  }
 
   get puzzleScore(): number {
-    return this.puzzlePairComplete ? 10 : 0;
+    return this.completedPuzzleSets.reduce(
+      (total, set) => total + set.points,
+      0
+    );
   }
 
   get rowBonus(): number {
-    return this.completedRows.length * 10;
-  }
-
-  get rowBonusCalculation(): string {
-    return `${this.completedRows.length} × 10`;
+    return this.completedRows.reduce(
+      (total, row) => total + row.points,
+      0
+    );
   }
 
   get columnBonus(): number {
@@ -281,19 +213,16 @@ export class Game {
     );
   }
 
-  get columnBonusCalculation(): string {
-    const counts = new Map<number, number>();
-
-    for (const column of this.completedColumns) {
-      const points = this.columnBonuses[column];
-      counts.set(points, (counts.get(points) ?? 0) + 1);
-    }
-
-    return [...counts.entries()]
-      .sort(([a], [b]) => b - a)
-      .map(([points, count]) => `${count} × ${points}`)
-      .join(' + ') || '0';
+  get rowBonusCalculation(): string {
+    const points = this.completedRows.map(row => row.points);
+    return this.completionBonusCalculation(points);
   }
+
+  get columnBonusCalculation(): string {
+    const points = this.completedColumns.map(column => this.columnBonuses[column]);
+    return this.completionBonusCalculation(points);
+  }
+
 
   get currentTotal(): number {
     return this.gemScore +
@@ -384,6 +313,45 @@ export class Game {
     return cell.symbol === 'cross' ||
       this.scoredCrossedCells.has(cell.key);
   }
+
+  protected gemCountByType(type: GemType): number {
+    return this.completedGems.filter(
+      gemCell => gemCell.gem === type
+    ).length;
+  }
+
+  protected puzzleCountByColor(color: PuzzleColor): number {
+    return this.boardCells.filter(cell =>
+      cell.puzzle === color && this.isCellCompleted(cell)
+    ).length;
+  }
+
+  // Scoring methods //
+  private completionBonusCalculation(points: number[]): string {
+    const counts = new Map<number, number>();
+
+    for (const point of points) {
+      counts.set(point, (counts.get(point) ?? 0) + 1);
+    }
+
+    return [...counts.entries()]
+      .sort(([a], [b]) => b - a)
+      .map(([points, count]) => `${count} × ${points}`)
+      .join(' + ') || '0';
+  }
+
+  protected gemScoreByType(type: GemType): number {
+    return this.gemCountByType(type) * type;
+  }
+
+  protected puzzleScoreBySet(set: PuzzleSet): number {
+    if (this.completedPuzzleSets.includes(set)) {
+      return set.points;
+    } else {
+      return 0
+    }
+  }
+
 
   // Turn methods //
   protected handleTurnAction(): void {

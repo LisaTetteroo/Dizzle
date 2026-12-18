@@ -20,4 +20,21 @@ describe('CellSymbol', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it.each([
+    { type: 1, color: '#a88cdb', path: 'M20 3 L35 20 L20 37 L5 20 Z' },
+    { type: 2, color: '#91cda8', path: 'M11 4 H29 L36 11 V29 L29 36 H11 L4 29 V11 Z' },
+    { type: 3, color: '#64acd6', path: 'M3 13 L11 5 H29 L37 13 L20 36 Z' }
+  ])('should render gem type $type correctly', ({ type, color, path }) => {
+    fixture.componentRef.setInput('type', 'gem');
+    fixture.componentRef.setInput('gemType', type);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const gemPath = compiled.querySelector('svg path');
+
+    expect(gemPath).not.toBeNull();
+    expect(gemPath!.getAttribute('fill')).toBe(color);
+    expect(gemPath!.getAttribute('d')?.replace(/\s+/g, ' ').trim()).toBe(path);
+  });
 });

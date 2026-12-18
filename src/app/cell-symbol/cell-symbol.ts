@@ -1,4 +1,19 @@
-import { Component, input } from '@angular/core';
+import { Component, input, computed } from '@angular/core';
+import { GemType, PuzzleColor } from '../models/board.model';
+
+const GEM_APPEARANCES: Record<GemType, {
+  shape: 'diamond' | 'rhombus' | 'octagon';
+  color: string;
+}> = {
+  1: { shape: 'rhombus', color: '#a88cdb' },
+  2: { shape: 'octagon', color: '#91cda8' },
+  3: { shape: 'diamond', color: '#64acd6' }
+};
+
+const PUZZLE_COLORS: Record<PuzzleColor, string> = {
+  blue: '#64acd6',
+  green: '#91cda8'
+};
 
 @Component({
   selector: 'app-cell-symbol',
@@ -11,8 +26,35 @@ export class CellSymbol {
     'gem' | 'bomb' | 'puzzle' | 'row-arrow' | 'column-arrow'
   >();
 
+  gemType = input<GemType | null>(null);
+
   color = input<string>('#64acd6');
   shape = input<'diamond' | 'rhombus' | 'octagon'>('diamond');
   points = input<number | null>(null);
   textColor = input<string>('#19384e');
+  puzzleColor = input<PuzzleColor | null>(null);
+  puzzleAmount = input<number>(1);
+
+  resolvedShape = computed(() => {
+    const gemType = this.gemType();
+
+    return gemType !== null
+      ? GEM_APPEARANCES[gemType].shape
+      : this.shape();
+  });
+
+  resolvedColor = computed(() => {
+    const gemType = this.gemType();
+    const puzzleColor = this.puzzleColor();
+
+    if (gemType !== null) {
+      return GEM_APPEARANCES[gemType].color
+    }
+
+    if (puzzleColor !== null) {
+      return PUZZLE_COLORS[puzzleColor];
+    }
+
+    return this.color
+  });
 }

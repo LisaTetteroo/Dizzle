@@ -67,30 +67,30 @@
     align-items: center;
     justify-content: center;
     gap: 12px;
-    padding: 12px;
+    padding: 8px;
     background: white;
     border-radius: 10px;
-    min-height: 88px;
+    min-height: clamp(64px, 7.7vh, 80px);
     box-sizing: border-box;
     align-self: stretch;
 }
 
 .round-label {
-    font-size: 26px;
-    font-weight: 600;
+    font-size: clamp(22px, 2.65vh, 28px);
+    font-weight: 650;
     color: #20354a;
     margin-right: 16px;
 }
 
 .round-number {
-    font-size: 26px;
+    font-size: clamp(22px, 2.65vh, 28px);
     font-weight: 500;
     line-height: 1;
     transform: translateY(-1px);
 }
 
 .round-check {
-    font-size: 30px;
+    font-size: clamp(26px, 3.1vh, 32px);
     font-weight: 600;
     line-height: 1;
     transform: translateY(-1px);
@@ -100,8 +100,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 52px;
-    height: 52px;
+    width: clamp(40px, 4.8vh, 50px);
+    height: clamp(40px, 4.8vh, 50px);
     flex-shrink: 0;
     border-radius: 50%;
     background: #f0f7fc;
@@ -297,24 +297,23 @@
     justify-content: center;
     align-self: stretch;
     flex-shrink: 0;
-
-    min-height: 88px;
+    min-height: clamp(64px, 7.7vh, 80px);
     box-sizing: border-box;
-
-    gap: 4px;
-    padding: 12px 16px;
-
+    gap: 2px;
+    padding: 6px 16px;
     background: white;
     border-radius: 10px;
 }
 
 .current-player span {
-    font-size: 16px;
+    font-size: clamp(14px, 1.7vh, 18px);
     color: #526c83;
+    line-height: 1.2;
 }
 
 .current-player strong {
-    font-size: 28px;
+    line-height: 1.2;
+    font-size: clamp(24px, 2.9vh, 30px);
     font-weight: 650;
     overflow-wrap: anywhere;
 }
@@ -324,17 +323,24 @@
    ========================= */
 
 .score-panel {
-    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 12px 20px 20px;
+    overflow: hidden;
     background: white;
     border-radius: 10px;
-    overflow: hidden;
+    --score-icon-size: clamp(30px,
+            calc(35vh / var(--score-item-count)),
+            56px);
 }
 
 .score-panel h2 {
-    margin: 0 0 12px;
-    padding-bottom: 16px;
+    margin: 0 0 8px;
+    padding-bottom: 8px;
     border-bottom: 1px solid #dce4ec;
-    font-size: 26px;
+    font-size: clamp(24px, 2.9vh, 30px);
     font-weight: 650;
 }
 
@@ -342,35 +348,51 @@
     display: none;
 }
 
-.score-panel .score-item:has(+ hr) {
-    padding-bottom: 16px;
-}
-
 .score-panel .score-total {
     margin: 0 -20px -20px;
-    padding: 12px 20px;
+    padding: 6px 20px;
     background: #f0f7fc;
     border-top: 1px solid #dce4ec;
+    font-size: clamp(24px, calc(var(--score-icon-size) * 0.75), 34px);
 }
 
+.score-panel .score-item {
+    padding: clamp(1px,
+            calc(3vh / var(--score-item-count) - 2px),
+            6px) 0;
+    font-size: clamp(18px, calc(var(--score-icon-size) * 0.55), 28px);
+}
 
+.score-panel .score-item strong {
+    font-size: clamp(22px, calc(var(--score-icon-size) * 0.65), 34px);
+}
+
+.score-panel .score-total strong {
+    font-size: clamp(30px, calc(var(--score-icon-size) * 0.95), 44px);
+}
+
+.score-list {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* ===========================
+   Score brakdown game and pop-up
+   =========================== */
 
 .score-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 8px 0;
-    font-size: 20px;
+    padding: 3px 0;
+    font-size: clamp(20px, 2.5vh, 26px);
     font-weight: 450;
 }
 
-/* ===========--==============
-   Score style game and pop-up
-   ===============--========== */
-
 .score-item strong {
-    font-size: 24px;
+    font-size: clamp(24px, 3vh, 31px);
     font-weight: 500;
 }
 
@@ -390,25 +412,24 @@
 
 .score-description {
     display: grid;
-    grid-template-columns: 40px auto;
+    grid-template-columns: 70px auto;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
 }
 
 .score-description>app-cell-symbol {
-    width: 40px;
-    height: 40px;
+    width: var(--score-icon-size);
+    height: var(--score-icon-size);
 }
 
-.puzzle-pair {
-    display: flex;
-    align-items: center;
-    gap: 2px;
+.score-description>app-cell-symbol.puzzle-set {
+    width: calc(var(--score-icon-size) * 1.15);
+    height: calc(var(--score-icon-size) * 1.15);
 }
 
-.score-description .puzzle-pair app-cell-symbol {
-    width: 19px;
-    height: 19px;
+.score-description>app-cell-symbol[type="bomb"] {
+    width: calc(var(--score-icon-size) * 1.15);
+    height: calc(var(--score-icon-size) * 1.15);
 }
 
 /* =========================

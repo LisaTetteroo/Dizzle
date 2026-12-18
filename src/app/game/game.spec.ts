@@ -371,6 +371,29 @@ describe('Game', () => {
     expect(component.gemScore).toBe(6);
   })
 
+  it('should correctly score mixed gem types', () => {
+    // Arrange
+    const gemCells = component.boardCells
+      .filter(cell => cell.symbol === 'gem')
+      .slice(0, 4);
+
+    gemCells[0].gem = 1;
+    gemCells[1].gem = 2;
+    gemCells[2].gem = 3;
+    gemCells[3].gem = 3;
+
+    gemCells.slice(0, 3).forEach(cell => {
+      component.crossedCells.add(cell.key);
+      component.scoredCrossedCells.add(cell.key);
+    });
+
+    component.selectedCells.add(gemCells[3].key);
+
+    // Assert
+    expect(component.gemCount).toBe(3);
+    expect(component.gemScore).toBe(6);
+  });
+
   it('should only score confirmed scribbled bombs', () => {
     // Arrange
     const threeBombCells = component.boardCells.filter(cell => cell.symbol === 'bomb').slice(0, 3);
@@ -390,14 +413,14 @@ describe('Game', () => {
     component.scoredCrossedCells.add(allPuzzleCells[0].key);
 
     // Assert
-    expect(component.puzzlePairComplete).toBe(false);
+    expect(component.completedPuzzleSets.length).toBe(0);
     expect(component.puzzleScore).toBe(0);
 
     // Arrange 2
     component.selectedCells.add(allPuzzleCells[1].key);
 
     // Assert 2
-    expect(component.puzzlePairComplete).toBe(false);
+    expect(component.completedPuzzleSets.length).toBe(0);
     expect(component.puzzleScore).toBe(0);
 
     // Arrange 3
@@ -406,7 +429,7 @@ describe('Game', () => {
     component.selectedCells.clear();
 
     // Assert 3
-    expect(component.puzzlePairComplete).toBe(true);
+    expect(component.completedPuzzleSets.length).toBe(1);
     expect(component.puzzleScore).toBe(10);
   });
 
@@ -428,7 +451,7 @@ describe('Game', () => {
     component.crossedCells.add(lastCell!.key);
 
     // Assert 2
-    expect(component.completedRows).toEqual([2]);
+    expect(component.completedRows.map(bonus => bonus.row)).toEqual([2]);
     expect(component.rowBonus).toBe(10);
     expect(component.rowBonusCalculation).toBe('1 × 10');
 
@@ -440,7 +463,7 @@ describe('Game', () => {
     });
 
     // Assert 3
-    expect(component.completedRows).toEqual([2, 4]);
+    expect(component.completedRows.map(bonus => bonus.row)).toEqual([2, 4]);
     expect(component.rowBonus).toBe(20);
     expect(component.rowBonusCalculation).toBe('2 × 10');
   });
