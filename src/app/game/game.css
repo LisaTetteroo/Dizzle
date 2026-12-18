@@ -432,6 +432,17 @@
     height: calc(var(--score-icon-size) * 1.15);
 }
 
+.bonus-calculation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    line-height: 1.1;
+}
+
+.bonus-term {
+    white-space: nowrap;
+}
+
 /* =========================
    Turn action button
    ========================= */

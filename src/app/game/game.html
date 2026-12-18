@@ -105,7 +105,7 @@
                            <app-cell-symbol
                                 [type]="cell.symbol"
                                 [gemType]="cell.gem ?? null"
-                                [puzzleColor]="cell.puzzle ?? null"
+                                [symbolColor]="cell.color ?? null"
                             ></app-cell-symbol>
                         </span>
                         }
@@ -178,7 +178,7 @@
                             <app-cell-symbol
                             type="puzzle"
                             class="puzzle-set"
-                            [puzzleColor]="set.color"
+                            [symbolColor]="set.color"
                             [puzzleAmount]="set.amount"
                             ></app-cell-symbol>
                             <span>{{ puzzleCountByColor(set.color) }} / {{ set.amount }}</span>
@@ -193,10 +193,17 @@
                         type="row-arrow"
                         color="#24618a">
                     </app-cell-symbol>
-                    <span>{{ rowBonusCalculation }}</span>
+                    <span class="bonus-calculation">
+                        @for (term of rowBonusCalculation.split(' + '); track $index) {
+                            <span class="bonus-term">
+                                @if (!$first) { + }
+                                {{ term }}
+                            </span>
+                        }
+                    </span>
                 </span>
                 <strong>{{ rowBonus }}</strong>
-            </div>
+                </div>
 
                 <div class="score-item">
                     <span class="score-description">
@@ -204,7 +211,14 @@
                             type="column-arrow"
                             color="#24618a">
                         </app-cell-symbol>
-                        <span>{{ columnBonusCalculation }}</span>
+                        <span class="bonus-calculation">
+                            @for (term of columnBonusCalculation.split(' + '); track $index) {
+                                <span class="bonus-term">
+                                    @if (!$first) { + }
+                                    {{ term }}
+                                </span>
+                            }
+                    </span>
                     </span>
                     <strong>{{ columnBonus }}</strong>
                 </div>
@@ -318,7 +332,7 @@
                             <app-cell-symbol
                                     type="puzzle"
                                     class="puzzle-set"
-                                    [puzzleColor]="set.color"
+                                    [symbolColor]="set.color"
                                     [puzzleAmount]="set.amount"
                                 ></app-cell-symbol>
                             <span>{{ puzzleCountByColor(set.color) }} / {{ set.amount }}</span>

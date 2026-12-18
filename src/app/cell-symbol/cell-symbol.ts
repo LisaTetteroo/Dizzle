@@ -1,5 +1,5 @@
 import { Component, input, computed } from '@angular/core';
-import { GemType, PuzzleColor } from '../models/board.model';
+import { GemType, SymbolColor } from '../models/board.model';
 
 const GEM_APPEARANCES: Record<GemType, {
   shape: 'diamond' | 'rhombus' | 'octagon';
@@ -10,7 +10,7 @@ const GEM_APPEARANCES: Record<GemType, {
   3: { shape: 'diamond', color: '#64acd6' }
 };
 
-const PUZZLE_COLORS: Record<PuzzleColor, string> = {
+const SYMBOL_COLORS: Record<SymbolColor, string> = {
   blue: '#64acd6',
   green: '#91cda8'
 };
@@ -23,16 +23,15 @@ const PUZZLE_COLORS: Record<PuzzleColor, string> = {
 })
 export class CellSymbol {
   type = input.required<
-    'gem' | 'bomb' | 'puzzle' | 'row-arrow' | 'column-arrow'
+    'gem' | 'bomb' | 'puzzle' | 'row-arrow' | 'column-arrow' | 'key' | 'lock'
   >();
 
   gemType = input<GemType | null>(null);
-
   color = input<string>('#64acd6');
   shape = input<'diamond' | 'rhombus' | 'octagon'>('diamond');
   points = input<number | null>(null);
   textColor = input<string>('#19384e');
-  puzzleColor = input<PuzzleColor | null>(null);
+  symbolColor = input<SymbolColor | null>(null);
   puzzleAmount = input<number>(1);
 
   resolvedShape = computed(() => {
@@ -45,16 +44,16 @@ export class CellSymbol {
 
   resolvedColor = computed(() => {
     const gemType = this.gemType();
-    const puzzleColor = this.puzzleColor();
+    const symbolColor = this.symbolColor();
 
     if (gemType !== null) {
       return GEM_APPEARANCES[gemType].color
     }
 
-    if (puzzleColor !== null) {
-      return PUZZLE_COLORS[puzzleColor];
+    if (symbolColor !== null) {
+      return SYMBOL_COLORS[symbolColor];
     }
 
-    return this.color
+    return this.color();
   });
 }

@@ -2,104 +2,154 @@
 
   @switch (type()) {
 
-  @case ('row-arrow') {
-  <path d="M3 11 H20 V3 L37 20 L20 37 V29 H3 Z" [attr.fill]="color()" />
+    @case ('row-arrow') {
+      <path d="M3 11 H20 V3 L37 20 L20 37 V29 H3 Z" [attr.fill]="color()" />
 
-  @if (points() !== null) {
-  <text x="13" y="20" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="650"
-    [attr.fill]="textColor()">
-    {{ points() }}
-  </text>
-  }
-  }
-
-  @case ('column-arrow') {
-  <path d="M11 37 V20 H3 L20 3 L37 20 H29 V37 Z" [attr.fill]="color()" />
-
-  @if (points() !== null) {
-  <text x="20" y="27" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="650"
-    [attr.fill]="textColor()">
-    {{ points() }}
-  </text>
-  }
-  }
-
-  @case ('bomb') {
-  <circle cx="17" cy="24" r="12" fill="#222222" />
-
-  <path d="M20 13 Q22 3 30 7" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" />
-
-  <path d="M31 2 V5 M35 5 L33 7 M35 11 L32 10" stroke="#d89435" stroke-width="2" stroke-linecap="round" />
-  }
-
-  @case ('puzzle') {
-    @switch (puzzleAmount()) {
-      @case (2) {
-      <path d="M2 12 H8 C4 4 16 4 12 12
-              H20 V17 C28 13 28 25 20 21
-              V30 H2 V24 C10 28 10 16 2 20 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4"
-        stroke-linejoin="round" />
-
-      <path d="M20 12 H26 C22 4 34 4 30 12
-              H38 V30 H20
-              V21 C28 25 28 13 20 17 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4"
-        stroke-linejoin="round" />
-      }
-
-      @case (3) {
-      <path d="M3 5 H19 V10
-              C27 6 27 18 19 14
-              V21 H14 C18 29 6 29 10 21
-              H3 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4" stroke-linejoin="round" />
-
-      <path d="M19 5 H26 C22 -2 34 -2 30 5
-              H35 V21 H19
-              V14 C27 18 27 6 19 10 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4"
-        stroke-linejoin="round" />
-
-      <path d="M3 21 H10 C6 29 18 29 14 21
-              H19 V27 C27 23 27 35 19 31
-              V37 H3 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4" stroke-linejoin="round" />
-      }
-
-      @default {
-      <path d="M5 10 H14 C8 -1 26 -1 20 10
-              H30 V18 C41 12 41 30 30 24
-              V34 H5 V25 C16 31 16 13 5 19 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4"
-        stroke-linejoin="round" />
+      @if (points() !== null) {
+        <text x="13" y="20" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="650"
+          [attr.fill]="textColor()">
+          {{ points() }}
+        </text>
       }
     }
-  }
 
-  @case ('gem') {
+    @case ('column-arrow') {
+      <path d="M11 37 V20 H3 L20 3 L37 20 H29 V37 Z" [attr.fill]="color()" />
 
-  @switch (resolvedShape()) {
+      @if (points() !== null) {
+        <text x="20" y="27" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="650"
+          [attr.fill]="textColor()">
+          {{ points() }}
+        </text>
+      }
+    }
 
-  @case ('diamond') {
-  <path d="M3 13 L11 5 H29 L37 13 L20 36 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.2" />
+    @case ('bomb') {
+      <circle cx="17" cy="24" r="12" fill="#222222" />
 
-  <path d="M3 13 H37 M11 5 L13 13
-                   L20 36 L27 13 L29 5" fill="none" stroke="#344c60" stroke-width="1" stroke-opacity="0.5" />
-  }
+      <path d="M20 13 Q22 3 30 7" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" />
 
-  @case ('rhombus') {
-  <path d="M20 3 L35 20 L20 37 L5 20 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.2" />
+      <path d="M31 2 V5 M35 5 L33 7 M35 11 L32 10" stroke="#d89435" stroke-width="2" stroke-linecap="round" />
+    }
 
-  <path d="M20 3 L13 20 L20 37 L27 20 Z
-                   M5 20 H35" fill="none" stroke="#344c60" stroke-width="1" stroke-opacity="0.5" />
-  }
+    @case ('puzzle') {
+      @switch (puzzleAmount()) {
+        @case (2) {
+        <path d="M2 12 H8 C4 4 16 4 12 12
+                H20 V17 C28 13 28 25 20 21
+                V30 H2 V24 C10 28 10 16 2 20 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4"
+          stroke-linejoin="round" />
 
-  @case ('octagon') {
-  <path d="M11 4 H29 L36 11 V29
-                   L29 36 H11 L4 29 V11 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.2" />
+        <path d="M20 12 H26 C22 4 34 4 30 12
+                H38 V30 H20
+                V21 C28 25 28 13 20 17 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4"
+          stroke-linejoin="round" />
+        }
 
-  <path d="M13 11 H27 L29 13 V27
-                   L27 29 H13 L11 27 V13 Z
-                   M11 4 L13 11 M29 4 L27 11
-                   M36 29 L29 27 M4 29 L11 27" fill="none" stroke="#344c60" stroke-width="1" stroke-opacity="0.5" />
-  }
+        @case (3) {
+        <path d="M3 5 H19 V10
+                C27 6 27 18 19 14
+                V21 H14 C18 29 6 29 10 21
+                H3 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4" stroke-linejoin="round" />
 
-  }
-  }
+        <path d="M19 5 H26 C22 -2 34 -2 30 5
+                H35 V21 H19
+                V14 C27 18 27 6 19 10 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4"
+          stroke-linejoin="round" />
+
+        <path d="M3 21 H10 C6 29 18 29 14 21
+                H19 V27 C27 23 27 35 19 31
+                V37 H3 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4" stroke-linejoin="round" />
+        }
+
+        @default {
+        <path d="M5 10 H14 C8 -1 26 -1 20 10
+                H30 V18 C41 12 41 30 30 24
+                V34 H5 V25 C16 31 16 13 5 19 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.4"
+          stroke-linejoin="round" />
+        }
+      }
+    }
+
+    @case ('key') {
+    <g
+        transform="translate(0.8 0) rotate(-28 20 20)"
+        [attr.fill]="resolvedColor()"
+        stroke="#344c60"
+        stroke-width="0.45"
+        stroke-linejoin="round"
+    >
+        <path d="M18.5 29 H14 V31.3 H16.8 V33 H14 V35.3 H18.5 Z"/>
+        <rect x="18.5" y="10.8" width="3" height="26.5" rx="1.5"/>
+        <rect x="16.9" y="10" width="6.2" height="2.5" rx="1.25"/>
+        <path
+            d="M12.5 6 A7.5 5.6 0 1 0 27.5 6 A7.5 5.6 0 1 0 12.5 6 Z
+               M14.8 6 A5.2 3.3 0 1 0 25.2 6 A5.2 3.3 0 1 0 14.8 6 Z"
+            fill-rule="evenodd"
+        />
+    </g>
+}
+
+ @case ('lock') {
+    <g transform="translate(1.5 0) rotate(8 20 20) translate(0.8 0.8) scale(0.96)">
+        <path
+            d="M11.5 17 V11 A8.5 8 0 0 1 28.5 11 V17"
+            fill="none"
+            stroke="#344c60"
+            stroke-width="3.645833"
+            stroke-linecap="round"
+        />
+        <rect
+            x="7"
+            y="16"
+            width="26"
+            height="21"
+            rx="2"
+            [attr.fill]="resolvedColor()"
+            stroke="#344c60"
+            stroke-width="1.25"
+        />
+        <circle cx="20" cy="24" r="3" fill="#344c60"/>
+        <rect
+            x="18.4"
+            y="24"
+            width="3.2"
+            height="8"
+            rx="1.6"
+            fill="#344c60"
+        />
+    </g>
+}
+
+    @case ('gem') {
+
+      @switch (resolvedShape()) {
+
+        @case ('diamond') {
+        <path d="M3 13 L11 5 H29 L37 13 L20 36 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.2" />
+
+        <path d="M3 13 H37 M11 5 L13 13
+                        L20 36 L27 13 L29 5" fill="none" stroke="#344c60" stroke-width="1" stroke-opacity="0.5" />
+        }
+
+        @case ('rhombus') {
+        <path d="M20 3 L35 20 L20 37 L5 20 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.2" />
+
+        <path d="M20 3 L13 20 L20 37 L27 20 Z
+                        M5 20 H35" fill="none" stroke="#344c60" stroke-width="1" stroke-opacity="0.5" />
+        }
+
+        @case ('octagon') {
+        <path d="M11 4 H29 L36 11 V29
+                        L29 36 H11 L4 29 V11 Z" [attr.fill]="resolvedColor()" stroke="#344c60" stroke-width="1.2" />
+
+        <path d="M13 11 H27 L29 13 V27
+                        L27 29 H13 L11 27 V13 Z
+                        M11 4 L13 11 M29 4 L27 11
+                        M36 29 L29 27 M4 29 L11 27" fill="none" stroke="#344c60" stroke-width="1" stroke-opacity="0.5" />
+        }
+
+        }
+      }
   }
 </svg>

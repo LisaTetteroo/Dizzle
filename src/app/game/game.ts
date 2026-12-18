@@ -4,8 +4,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlayerSetupService } from '../player-setup';
 import { FormsModule } from '@angular/forms';
 import { CellSymbol as CellSymbolComponent } from '../cell-symbol/cell-symbol';
-import { CellSymbol, BoardCell, RowBonus, GemType, PuzzleSet, PuzzleColor } from '../models/board.model';
-import { boardRows, rowBonuses, columnBonuses, gemTypes, puzzleSets } from '../levels/level-1.config';
+import { RowBonus, GemType, PuzzleSet, SymbolColor, LevelConfig } from '../models/board.model';
+import { level1Config } from '../levels/level-1.config';
+import { LEVEL_CONFIGS } from '../levels/level-registry';
 
 interface GameSnapshot {
   selectedCells: Set<string>;
@@ -38,8 +39,8 @@ export class Game {
     Level config
     ======*/
   gameId: string | null = this.route.snapshot.paramMap.get('id');
-
-  readonly boardRows = boardRows;
+  private readonly levelConfig = this.getLevelConfig();
+  readonly boardRows = this.levelConfig.boardRows;
 
   readonly boardCells = this.boardRows.flatMap((columns, row) =>
     columns
@@ -52,11 +53,11 @@ export class Game {
       .filter(cell => cell !== null)
   );
 
-  readonly rowBonuses = rowBonuses;
-  readonly columnBonuses = columnBonuses;
+  readonly rowBonuses = this.levelConfig.rowBonuses;
+  readonly columnBonuses = this.levelConfig.columnBonuses;
   readonly bonusColums = Object.keys(this.columnBonuses).map(Number);
-  readonly gemTypes = gemTypes;
-  readonly puzzleSets = puzzleSets;
+  readonly gemTypes = this.levelConfig.gemTypes;
+  readonly puzzleSets = this.levelConfig.puzzleSets;
 
   /*===========
     States
@@ -251,8 +252,19 @@ export class Game {
   /*============
    Methods
    ============*/
-
   // Board methods //
+  private getLevelConfig(): LevelConfig {
+    if (this.gameId === null) {
+      throw new Error('Missing level ID');
+    }
+
+    if (!Object.hasOwn(LEVEL_CONFIGS, this.gameId)) {
+      throw new Error(`Unknown level ID: ${this.gameId}`);
+    }
+
+    return LEVEL_CONFIGS[this.gameId];
+  }
+
   protected handleBoardTap(key: string): void {
     if (this.isBombCheckMode) {
       this.scribbleBomb(key);
@@ -262,13 +274,25 @@ export class Game {
   }
 
   private toggleCell(key: string): void {
+    const cell = this.boardCells.find(cell => cell.key === key);
+    if (!cell) {
+      return;
+    }
+
     // A crossed-off cell or scribbled bomb cannot be selected again
     if (
       this.crossedCells.has(key) ||
       this.scribbledBombs.has(key) ||
-      this.boardCells.some(cell => cell.key === key && cell.symbol === 'cross')
+      cell.symbol === 'cross'
     ) {
       return;
+    }
+
+    // A locked cell cannot be selected 
+    if (cell.symbol === 'lock') {
+      if (!cell.color || !this.isLockUnlocked(cell.color)) {
+        return;
+      }
     }
 
     const updated = new Set(this.selectedCells);
@@ -320,10 +344,18 @@ export class Game {
     ).length;
   }
 
-  protected puzzleCountByColor(color: PuzzleColor): number {
+  protected puzzleCountByColor(color: SymbolColor): number {
     return this.boardCells.filter(cell =>
-      cell.puzzle === color && this.isCellCompleted(cell)
+      cell.color === color && cell.symbol === 'puzzle' && this.isCellCompleted(cell)
     ).length;
+  }
+
+  private isLockUnlocked(color: SymbolColor): boolean {
+    return this.boardCells.some(cell => (
+      cell.symbol === 'key' &&
+      cell.color === color &&
+      this.crossedCells.has(cell.key)
+    ));
   }
 
   // Scoring methods //
@@ -351,7 +383,6 @@ export class Game {
       return 0
     }
   }
-
 
   // Turn methods //
   protected handleTurnAction(): void {
