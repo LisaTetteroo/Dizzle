@@ -560,8 +560,7 @@ describe('Game', () => {
       });
 
       // Assert
-      expect(component.currentTotal).toBe(29);
-      expect(component.finalTotal).toBe(29);
+      expect(component.totalScore).toBe(29);
     });
 
     /*====
@@ -727,7 +726,7 @@ describe('Game', () => {
       expect(component.startingPlayerIndex).toBe(1);
       expect(component.restartStartingPlayerIndex).toBe(1);
       expect(compiled.querySelector('.game-over-popup')).toBeNull();
-      expect(component.currentTotal).toBe(0);
+      expect(component.totalScore).toBe(0);
       expect(component.canUndo).toBe(false);
     });
 
@@ -784,7 +783,7 @@ describe('Game', () => {
       expect(component.startingPlayerIndex).toBe(1);
       expect(component.restartStartingPlayerIndex).toBe(1);
       expect(compiled.querySelector('.game-over-popup')).toBeNull();
-      expect(component.currentTotal).toBe(0);
+      expect(component.totalScore).toBe(0);
       expect(component.canUndo).toBe(false);
     });
   });
@@ -888,7 +887,7 @@ describe('Game', () => {
       const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === component.boardCells[index].color);
       expect(keyCell).toBeDefined();
       component.selectedCells.add(keyCell!.key);
-      
+
       expect(lockCell.classList.contains('locked')).toBe(true);
 
       // Act
@@ -1042,6 +1041,48 @@ describe('Game', () => {
       // Assert
       expect(component['isLockUnlocked'](color!)).toBe(false);
     });
+  });
 
+  describe('Score panel', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each([
+      {
+        getter: 'hasRowBonuses',
+        hiddenSymbol: 'row-arrow',
+        visibleSymbol: 'column-arrow'
+      },
+      {
+        getter: 'hasColumnBonuses',
+        hiddenSymbol: 'column-arrow',
+        visibleSymbol: 'row-arrow'
+      },
+      {
+        getter: 'hasBombs',
+        hiddenSymbol: 'bomb',
+        visibleSymbol: 'row-arrow'
+      }
+    ] as const)
+      ('should hide $hiddenSymbol when unavailable',
+        async ({ getter, hiddenSymbol, visibleSymbol }) => {
+          // Arrange
+          vi.spyOn(Game.prototype, getter, 'get')
+            .mockReturnValue(false);
+          // Act
+          await setupGame('1');
+          const compiled = fixture.nativeElement as HTMLElement;
+
+          // Assert
+          expect(compiled.querySelector<HTMLElement>(
+            `.score-panel app-cell-symbol[type="${hiddenSymbol}"]`
+          )).toBeNull();
+
+          expect(compiled.querySelector<HTMLElement>(
+            `.score-panel app-cell-symbol[type="${visibleSymbol}"]`
+          )).not.toBeNull();
+        }
+      );
   });
 });

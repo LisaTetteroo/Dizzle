@@ -1,11 +1,12 @@
 
 import { Component, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { PlayerSetupService } from '../player-setup';
 import { FormsModule } from '@angular/forms';
+
+import { PlayerSetupService } from '../player-setup';
 import { CellSymbol as CellSymbolComponent } from '../cell-symbol/cell-symbol';
 import { RowBonus, GemType, PuzzleSet, SymbolColor, LevelConfig } from '../models/board.model';
-import { level1Config } from '../levels/level-1.config';
 import { LEVEL_CONFIGS } from '../levels/level-registry';
 
 interface GameSnapshot {
@@ -22,7 +23,7 @@ interface GameSnapshot {
 
 @Component({
   selector: 'app-game',
-  imports: [RouterLink, FormsModule, CellSymbolComponent],
+  imports: [RouterLink, FormsModule, CellSymbolComponent, NgTemplateOutlet],
   templateUrl: './game.html',
   styleUrl: './game.css'
 })
@@ -55,7 +56,7 @@ export class Game {
 
   readonly rowBonuses = this.levelConfig.rowBonuses;
   readonly columnBonuses = this.levelConfig.columnBonuses;
-  readonly bonusColums = Object.keys(this.columnBonuses).map(Number);
+  readonly bonusColumns = Object.keys(this.columnBonuses).map(Number);
   readonly gemTypes = this.levelConfig.gemTypes;
   readonly puzzleSets = this.levelConfig.puzzleSets;
 
@@ -121,30 +122,41 @@ export class Game {
   }
 
   // Board getters //
-  // Board getters //
   get scoreItemCount(): number {
     const countGemPuzzle = this.gemTypes.length + this.puzzleSets.length;
     const bombCount = this.hasBombs ? 1 : 0;
+    const rowBonusCount = this.hasRowBonuses ? 1 : 0;
+    const columnBonusCount = this.hasColumnBonuses ? 1 : 0;
 
-    return countGemPuzzle + bombCount + 2;
+    return countGemPuzzle + bombCount + rowBonusCount + columnBonusCount;
   }
 
   get hasBombs(): boolean {
     return this.boardCells.some(cell => cell.symbol === 'bomb');
   }
 
+  get hasRowBonuses(): boolean {
+    return this.rowBonuses.length > 0;
+  }
+
+  get hasColumnBonuses(): boolean {
+    return this.bonusColumns.length > 0;
+  }
+
   get completedRows(): RowBonus[] {
-    return this.rowBonuses.filter(bonusRow =>
-      this.boardCells.filter(cell =>
-        cell.row === bonusRow.row && bonusRow.columns.includes(cell.column)
-      ).every(
-        cell => this.isCellCompleted(cell)
-      )
-    );
+    return this.rowBonuses.filter(bonusRow => {
+      const cells = this.boardCells.filter(cell =>
+        cell.row === bonusRow.row &&
+        bonusRow.columns.includes(cell.column)
+      );
+
+      return cells.length > 0 &&
+        cells.every(cell => this.isCellCompleted(cell));
+    });
   }
 
   get completedColumns(): number[] {
-    return this.bonusColums.filter(column => {
+    return this.bonusColumns.filter(column => {
       const cells = this.boardCells.filter(
         cell => cell.column === column
       );
@@ -225,16 +237,12 @@ export class Game {
   }
 
 
-  get currentTotal(): number {
+  get totalScore(): number {
     return this.gemScore +
       this.scribbledBombScore +
       this.puzzleScore +
       this.rowBonus +
       this.columnBonus;
-  }
-
-  get finalTotal(): number {
-    return this.currentTotal;
   }
 
   // Undo getters //
@@ -248,6 +256,12 @@ export class Game {
       !hasPendingBombs &&
       !this.isTurnActionLocked();
   }
+
+  // Turn Getters//
+  protected get isTurnActionBlocked(): boolean {
+    return this.isTurnActionLocked() || this.gameFinished;
+  }
+
 
   /*============
    Methods
@@ -289,21 +303,14 @@ export class Game {
     }
 
     // A locked cell cannot be selected 
-    if (cell.symbol === 'lock') {
-      if (!cell.color || !this.isLockUnlocked(cell.color)) {
-        return;
-      }
+    if (
+      cell.symbol === 'lock' &&
+      (!cell.color || !this.isLockUnlocked(cell.color))
+    ) {
+      return;
     }
 
-    const updated = new Set(this.selectedCells);
-
-    if (updated.has(key)) {
-      updated.delete(key);
-    } else {
-      updated.add(key);
-    }
-
-    this.selectedCells = updated;
+    this.selectedCells = this.toggleSetEntry(this.selectedCells, key);
   }
 
   private scribbleBomb(key: string): void {
@@ -322,7 +329,11 @@ export class Game {
       return;
     }
 
-    const updated = new Set(this.scribbledBombs);
+    this.scribbledBombs = this.toggleSetEntry(this.scribbledBombs, key);
+  }
+
+  private toggleSetEntry(set: Set<string>, key: string): Set<string> {
+    const updated = new Set(set);
 
     if (updated.has(key)) {
       updated.delete(key);
@@ -330,7 +341,7 @@ export class Game {
       updated.add(key);
     }
 
-    this.scribbledBombs = updated;
+    return updated;
   }
 
   private isCellCompleted(cell: (typeof this.boardCells)[number]): boolean {
@@ -387,8 +398,7 @@ export class Game {
   // Turn methods //
   protected handleTurnAction(): void {
     if (
-      this.isTurnActionLocked() ||
-      this.gameFinished ||
+      this.isTurnActionBlocked ||
       this.showEmptyTurnConfirmation
     ) {
       return;
@@ -414,7 +424,7 @@ export class Game {
   }
 
   private executeTurnAction(): void {
-    if (this.isTurnActionLocked() || this.gameFinished) {
+    if (this.isTurnActionBlocked) {
       return;
     }
 
