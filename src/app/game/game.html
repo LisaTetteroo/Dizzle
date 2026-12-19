@@ -49,13 +49,19 @@
 
                     <!-- Board cells -->
                     @for (cell of boardCells; track cell.key) {
-                    <div class="board-cell" [style.grid-row]="cell.row" [style.grid-column]="cell.column + 1"
+                    <div class="board-cell" 
+                        [style.grid-row]="cell.row" [style.grid-column]="cell.column + 1"
                         [class.selected]="selectedCells.has(cell.key)"
-                        [class.crossed]="crossedCells.has(cell.key) || cell.symbol === 'cross'"
-                        (click)="handleBoardTap(cell.key)" [class.scribbled]="scribbledBombs.has(cell.key)"
+                        [class.crossed]="crossedCells.has(cell.key) || cell.symbol === 'cross'"                        
+                        [class.scribbled]="scribbledBombs.has(cell.key)"
                         [class.scribble-pending]="scribbledBombs.has(cell.key) 
                             && !scoredScribbledBombs.has(cell.key)
-                            && isBombCheckMode">
+                            && isBombCheckMode"
+                        [class.locked]="cell.symbol === 'lock' 
+                            && cell.color 
+                            && !isLockUnlocked(cell.color)"
+                        (click)="handleBoardTap(cell.key)" 
+                    >
 
                         @if (cell.value > 0) {
                         <svg class="die-face" viewBox="0 0 100 100">
@@ -106,6 +112,7 @@
                                 [type]="cell.symbol"
                                 [gemType]="cell.gem ?? null"
                                 [symbolColor]="cell.color ?? null"
+                                [isUnlocked]="cell.symbol === 'lock' && !!cell.color && isLockUnlocked(cell.color)"
                             ></app-cell-symbol>
                         </span>
                         }

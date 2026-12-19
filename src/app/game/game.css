@@ -179,7 +179,8 @@
 }
 
 .board-cell.crossed,
-.board-cell.scribbled {
+.board-cell.scribbled,
+.board-cell.locked {
     background: #e0eff9;
     border-color: #9abfd9;
 }
@@ -211,7 +212,6 @@
     opacity: 0.5;
 }
 
-/* Cell symbols */
 .cell-symbol {
     position: absolute;
     inset: 5%;
@@ -257,6 +257,8 @@
     z-index: 2;
     pointer-events: none;
 }
+
+
 
 /* =========================
    Row and column bonuses

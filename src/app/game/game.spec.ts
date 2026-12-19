@@ -867,11 +867,36 @@ describe('Game', () => {
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const lockCell = allCells.item(index);
 
+
       // Act      
       lockCell!.click();
 
       // Assert
+      expect(lockCell.classList.contains('locked')).toBe(true);
       expect(component.selectedCells.size).toBe(0);
+    });
+
+    it('should visually unlock a lock when its matching key is crossed', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
+
+      const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
+      expect(index).toBeGreaterThanOrEqual(0);
+      const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
+      const lockCell = allCells.item(index);
+
+      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === component.boardCells[index].color);
+      expect(keyCell).toBeDefined();
+      component.selectedCells.add(keyCell!.key);
+      
+      expect(lockCell.classList.contains('locked')).toBe(true);
+
+      // Act
+      finishTurnButton!.click();
+      fixture.detectChanges();
+
+      // Assert
+      expect(lockCell.classList.contains('locked')).toBe(false);
     });
 
     it('should allow selection of a lock when its matching key is crossed', () => {
@@ -885,10 +910,12 @@ describe('Game', () => {
       expect(keyCell).toBeDefined();
       component.crossedCells.add(keyCell!.key);
 
-      // Act      
+      // Act
       lockCell!.click();
+      fixture.detectChanges();
 
       // Assert
+      expect(lockCell.classList.contains('locked')).toBe(false);
       expect(component.selectedCells).toContain(component.boardCells[index].key);
     });
 
@@ -905,45 +932,116 @@ describe('Game', () => {
 
       // Act      
       lockCell!.click();
+      fixture.detectChanges();
 
       // Assert
       expect(component.selectedCells).not.toContain(component.boardCells[index].key);
     });
-  });
 
-  it('should prevent selection of a lock when a different colored key is crossed', () => {
-    // Arrange
-    const compiled = fixture.nativeElement as HTMLElement;
-    const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
-    expect(index).toBeGreaterThanOrEqual(0);
-    const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
-    const lockCell = allCells.item(index);
-    const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color !== component.boardCells[index].color);
-    expect(keyCell).toBeDefined();
-    component.crossedCells.add(keyCell!.key);
 
-    // Act      
-    lockCell!.click();
+    it('should prevent selection of a lock when a different colored key is crossed', () => {
+      // Arrange
+      const compiled = fixture.nativeElement as HTMLElement;
+      const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
+      expect(index).toBeGreaterThanOrEqual(0);
+      const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
+      const lockCell = allCells.item(index);
+      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color !== component.boardCells[index].color);
+      expect(keyCell).toBeDefined();
+      component.crossedCells.add(keyCell!.key);
 
-    // Assert
-    expect(component.selectedCells).not.toContain(component.boardCells[index].key);
-  });
+      // Act      
+      lockCell!.click();
+      fixture.detectChanges();
 
-  it('should not count crossed keys and locks as puzzle pieces', () => {
-    // Arrange
-    const lockCell = component.boardCells.find(cell => cell.symbol === 'lock');
-    expect(lockCell).toBeDefined();
-    component.crossedCells.add(lockCell!.key);
-    component.scoredCrossedCells.add(lockCell!.key);
-    const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === lockCell?.color);
-    expect(keyCell).toBeDefined();
-    component.crossedCells.add(keyCell!.key);
-    component.scoredCrossedCells.add(keyCell!.key);
-    const color = keyCell!.color;
-    expect(color).toBeDefined();
-    
-    // Assert
-    expect(component['puzzleCountByColor'](color!)).toBe(0);
-    expect(component.puzzleScore).toBe(0);
+      // Assert
+      expect(component.selectedCells).not.toContain(component.boardCells[index].key);
+    });
+
+    it('should not count crossed keys and locks as puzzle pieces', () => {
+      // Arrange
+      const lockCell = component.boardCells.find(cell => cell.symbol === 'lock');
+      expect(lockCell).toBeDefined();
+      component.crossedCells.add(lockCell!.key);
+      component.scoredCrossedCells.add(lockCell!.key);
+      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === lockCell?.color);
+      expect(keyCell).toBeDefined();
+      component.crossedCells.add(keyCell!.key);
+      component.scoredCrossedCells.add(keyCell!.key);
+      const color = keyCell!.color;
+      expect(color).toBeDefined();
+
+      // Assert
+      expect(component['puzzleCountByColor'](color!)).toBe(0);
+      expect(component.puzzleScore).toBe(0);
+    });
+
+    it('should lock a cell again when crossing its matching key is undone', () => {
+      // Arrange
+      const compiled = fixture.nativeElement as HTMLElement;
+      const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
+      const undoButton = compiled.querySelector<HTMLElement>('.undo-button');
+      const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
+      expect(index).toBeGreaterThanOrEqual(0);
+      const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
+      const lockCell = allCells.item(index);
+      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === component.boardCells[index].color);
+      expect(keyCell).toBeDefined();
+      component.selectedCells.add(keyCell!.key);
+
+      // Act
+      vi.useFakeTimers()
+      finishTurnButton!.click();
+      fixture.detectChanges();
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+      undoButton!.click();
+      fixture.detectChanges();
+      lockCell.click();
+
+
+      // Assert
+      expect(component.selectedCells).not.toContain(component.boardCells[index].key);
+      expect(component.selectedCells).toContain(keyCell!.key);
+      expect(component.crossedCells).not.toContain(keyCell!.key);
+      expect(component.isBombCheckMode).toBe(false);
+    });
+
+    it('should lock cells again when restarting the game', () => {
+      // Arrange
+      const compiled = fixture.nativeElement as HTMLElement;
+      const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
+      const lockCell = component.boardCells.find(cell => cell.symbol === 'lock');
+      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === lockCell?.color);
+      expect(keyCell).toBeDefined();
+      const color = keyCell!.color;
+      expect(color).toBeDefined();
+
+      component.crossedCells.add(keyCell!.key);
+      component.scoredCrossedCells.add(keyCell!.key);
+      component.gameFinished = false;
+      component.isBombCheckMode = true;
+      component.currentPlayerIndex = 1;
+      component.currentRound = component.totalRounds;
+      component.startingPlayerIndex = 1;
+
+      vi.useFakeTimers();
+      finishTurnButton!.click();
+      fixture.detectChanges();
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+      expect(component.canUndo).toBe(true);
+      expect(component['isLockUnlocked'](color!)).toBe(true);
+
+
+      // Act
+      const restartButton = compiled.querySelector<HTMLElement>('.restart-button');
+      restartButton!.click();
+      fixture.detectChanges();
+
+      // Assert
+      expect(component['isLockUnlocked'](color!)).toBe(false);
+    });
+
   });
 });

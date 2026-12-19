@@ -37,4 +37,26 @@ describe('CellSymbol', () => {
     expect(gemPath!.getAttribute('fill')).toBe(color);
     expect(gemPath!.getAttribute('d')?.replace(/\s+/g, ' ').trim()).toBe(path);
   });
+
+  it('should change the lock icon when unlocked', () => {
+    // Arrange
+    fixture.componentRef.setInput('type', 'lock');
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const lockPath = compiled.querySelector('svg path');
+    expect(lockPath).not.toBeNull();
+    const lockedPath = lockPath!.getAttribute('d')?.replace(/\s+/g, ' ').trim();
+    fixture.componentRef.setInput('isUnlocked', true);
+    fixture.detectChanges();
+
+    // Act
+    const unlockedLockPath = compiled.querySelector('svg path');
+    expect(unlockedLockPath).not.toBeNull();
+    const unlockedPath = unlockedLockPath!.getAttribute('d')?.replace(/\s+/g, ' ').trim();
+
+    // Assert
+    expect(lockedPath).toBeTruthy();
+    expect(unlockedPath).toBeTruthy();
+    expect(unlockedPath).not.toBe(lockedPath);
+  });
 });

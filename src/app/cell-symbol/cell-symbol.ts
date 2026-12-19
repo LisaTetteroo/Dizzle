@@ -33,6 +33,7 @@ export class CellSymbol {
   textColor = input<string>('#19384e');
   symbolColor = input<SymbolColor | null>(null);
   puzzleAmount = input<number>(1);
+  isUnlocked = input<boolean>(false);
 
   resolvedShape = computed(() => {
     const gemType = this.gemType();

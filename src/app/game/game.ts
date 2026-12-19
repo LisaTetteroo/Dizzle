@@ -350,7 +350,7 @@ export class Game {
     ).length;
   }
 
-  private isLockUnlocked(color: SymbolColor): boolean {
+  protected isLockUnlocked(color: SymbolColor): boolean {
     return this.boardCells.some(cell => (
       cell.symbol === 'key' &&
       cell.color === color &&
