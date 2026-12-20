@@ -14,7 +14,7 @@ const boardRows: (BoardCell | null)[][] = [
         { value: 5 },
         { value: 6 },
         null,
-        { value: 3, symbol: 'gem', gem: 3 },
+        { value: 2, symbol: 'gem', gem: 3 },
         { value: 3, symbol: 'puzzle', color: 'blue' }
     ],
     [
@@ -77,8 +77,8 @@ const boardRows: (BoardCell | null)[][] = [
         { value: 5 },
         { value: 4, symbol: 'gem', gem: 3 },
         { value: 3 },
-        { value: 2 },
         { value: 1 },
+        { value: 2 },
         null,
         { value: 5, symbol: 'gem', gem: 3 },
         { value: 6, symbol: 'puzzle', color: 'green' }

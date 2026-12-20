@@ -50,7 +50,7 @@
                         [class.crossed]="crossedCells.has(cell.key) || cell.symbol === 'cross'"
                         [class.scribbled]="scribbledBombs.has(cell.key)" [class.scribble-pending]="scribbledBombs.has(cell.key) 
                             && !scoredScribbledBombs.has(cell.key)
-                            && isBombCheckMode" [class.locked]="cell.symbol === 'lock' 
+                            && isEndOfTurn" [class.locked]="cell.symbol === 'lock' 
                             && cell.color 
                             && !isLockUnlocked(cell.color)" (click)="handleBoardTap(cell.key)">
 
@@ -167,9 +167,9 @@
             </button>
 
             <!-- Turn action -->
-            <button class="finish-turn-button" [class.bomb-check-button]="isBombCheckMode"
+            <button class="finish-turn-button" [class.bomb-check-button]="isEndOfTurn"
                 [disabled]="isTurnActionBlocked" (click)="handleTurnAction()">
-                {{ isBombCheckMode ? 'Bombs checked' : 'Finish turn' }}
+                {{ isEndOfTurn ? 'Bombs checked' : 'Finish turn' }}
             </button>
 
         </aside>

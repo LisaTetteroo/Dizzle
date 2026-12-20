@@ -47,5 +47,11 @@
         </button>
       </div>
     </section>
+
+    @if (savedGame) {
+    <button class="game-card" type="button" (click)="resumeGame(savedGame)">
+      Resume previous game
+    </button>
+    }
   </main>
 </div>

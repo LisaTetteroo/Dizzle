@@ -11,7 +11,7 @@ This is a living handover document. Update it at stable checkpoints so a new dev
 - Personal-use digital Dizzle scorecard, built with Angular and TypeScript.
 - Target: 11-inch and 13-inch iPads in landscape. No phone or desktop layout required.
 - Installable PWA, usable offline after initial online caching, including after an iPad restart. Browser cache eviction remains possible.
-- No permanent score storage or synchronization between players. Each player uses their own scorecard.
+- Maintain one local recovery save. No permanent score history or synchronization between players. Each player uses their own scorecard.
 - Preserve the original paper board layout and square board cells. Support additional levels and potentially other games later.
 
 ## Development environment
@@ -341,27 +341,218 @@ Avoid comments for small or self-explanatory elements.
 
 ## Latest checkpoint
 
-December 19, 2026
+December 20, 2026
 
-**54/54 tests passed locally**, reported by Lisa. Level 2 was deployed before the latest cleanup. The newest refactor and three score-panel cases have passed locally. A production build, push and deployment of this checkpoint have not been confirmed.
+**76/76 tests passing locally**, including 22 GameStorage tests.
 
-- Level 1 has been playtested. Level 2 has been checked visually, including the game-over popup. A full Level 2 playtest is still pending.
-- The latest cleanup removed the direct Level 1 import, corrected `bonusColumns`, guarded against empty row matches and consolidated both totals into `totalScore`.
-- Shared Set toggling, turn safeguards and conditional score rendering are in place. Edit scoring markup once in `#scoreBreakdown`.
+Level 1 and Level 2 have been playtested. The previous checkpoint was successfully deployed through GitHub Actions. The latest storage and resume functionality has been tested locally, with an initial successful manual recovery test on the laptop.
+
+### Completed
+
+- Corrected incorrect board cell values identified during playtesting.
+- Increased the turn action lockout from 500 ms to 1000 ms.
+- Renamed `isBombCheckMode` to `isEndOfTurn` in preparation for additional end-of-turn mechanics.
+- Extracted `getTotalRounds()` into `game-rules.ts` for reuse across gameplay and validation.
+- Extracted `createGameSnapshot()` and `restoreGameSnapshot()` for reuse across Undo and game recovery.
+- Implemented local game storage, validation and error handling.
+- Implemented automatic saving and the Resume previous game button.
+- Maintained compatibility with existing scoring, Undo and Restart functionality.
+
+### Game storage and recovery
+
+Relevant files under `src/app/`:
+
+| File | Responsibility |
+| --- | --- |
+| `models/game-state.model.ts` | Game state and storage interfaces |
+| `game-storage.ts` | Saving, loading, clearing, serialization and validation |
+| `game-storage.spec.ts` | Storage and validation tests |
+| `game-rules.ts` | Shared game rules |
+| `home/home.ts` | Detecting saved games and initiating recovery |
+| `game/game.ts` | Capturing, saving and restoring game state |
+
+The application stores one saved game locally using `localStorage`.
+No permanent game history, backend or synchronization between devices is required.
+
+A saved game contains:
+
+- Level ID
+- Player names
+- Starting player index
+- Current game snapshot
+- Previous undo snapshot, if available
+
+A game snapshot contains:
+
+- Selected cells
+- Crossed cells
+- Scribbled bombs
+- Scored crossed cells
+- Scored scribbled bombs
+- End-of-turn state
+- Game completion state
+- Current player index
+- Current round
+
+Scores and unlocked locks are derived from the restored board state.
+
+Sets are converted to arrays before serialization and reconstructed when loading.
+
+### Automatic saving
+
+Save the game after successful state changes:
+
+- Selecting or deselecting a cell
+- Scribbling or unscribbling a bomb
+- Finishing a turn
+- Confirming the end of a turn
+- Undoing an action
+- Restarting a level
+
+Rejected actions and opening or closing temporary popups do not require saving.
+
+### Resuming a game
+
+- Home checks for a valid saved game on initialization.
+- The Resume previous game button is only displayed when a valid save exists.
+- Resuming restores the player setup before navigation.
+- Navigation uses router state `{ resume: true }`.
+- Game checks whether recovery was requested and verifies the level ID.
+- The current snapshot, undo snapshot and starting player index are restored.
+- Regular level selection starts a fresh game.
+- A finished game should remain recoverable until replaced by a new save.
+
+### Storage validation
+
+- Treat parsed JSON as `unknown` until validated.
+- Validate the level ID against `LEVEL_CONFIGS`.
+- Validate player names and player count (1–4).
+- Validate both the current and undo snapshots.
+- Player indexes range from 0 through `playerCount - 1`.
+- Rounds range from 1 through `getTotalRounds(playerCount)`.
+- Validate integer values, booleans and arrays of strings.
+- Missing, corrupted or invalid saved games return `null`.
+- Saving and clearing return a boolean indicating success.
+- Storage errors are caught and logged.
+- Storage failures must not prevent normal gameplay.
+
+### Important architectural decisions
+
+- `currentPlayerIndex` represents the position in the turn order relative to `startingPlayerIndex`.
+- The first turn always starts at `currentPlayerIndex = 0`.
+- Store cell keys rather than complete board cell objects.
+- Keep level configuration separate from mutable game state.
+- Keep snapshot creation and restoration independent of their purpose.
+- Use `private readonly` for injected dependencies, unless template access requires `protected readonly`.
+- Prefer shared pure functions for rules required by multiple classes.
+- Continue applying DRY, KISS, YAGNI and Separation of Concerns.
 
 ## Next steps
 
-1. Put this file in the repository root. Review `git status` and `git diff`, then run the production build above. Commit the intended changes, push and check GitHub Actions.
-2. Play Level 2 on an iPad. Check that selecting a key leaves locks closed, crossing it opens only matching locks, and Undo and Restart restore the expected state. Verify partial rows, independent puzzle scores and both totals against a manual tally.
-3. Check readability, scrolling and lock visibility on both iPad sizes. Open the installed app online to refresh its cache, then test reopening in airplane mode and after an iPad restart.
-4. Before adding another level, review any new rules. Add three-piece puzzle scoring tests when the first such level is implemented.
+### 1. Complete game recovery testing
+
+- Add integration tests for automatic saving.
+- Test restoring selected cells during the first turn.
+- Test restoring a game midway through a round.
+- Test restoring pending end-of-turn actions.
+- Test restoring Undo availability and consuming an undo snapshot.
+- Test restarting with the same and a different starting player.
+- Test restoring a finished game.
+- Verify that starting a new game behaves correctly when a previous save exists.
+- Ensure integration tests use isolated storage.
+- Add user feedback when saving fails.
+
+### 2. Verify recovery on iPad
+
+- Test switching between applications.
+- Test reopening through the iPad dock.
+- Test completely closing and reopening the application.
+- Test offline recovery in airplane mode.
+- Test recovery after restarting the iPad.
+- Verify player names, turn order, scores and board state after recovery.
+
+### 3. Address playtesting feedback
+
+- Improve colour differentiation between keys.
+- Investigate darker, colour-matched symbol outlines.
+- Improve visual feedback when a lock becomes unlocked.
+- Grey out unavailable cells during the end-of-turn phase.
+- Combine the application header and navigation to reclaim vertical space.
+- Resolve score panel scrolling on the 11-inch iPad.
+- Add an option to hide the current score.
+- Verify the one-second turn action lockout during actual gameplay.
+- Review symbol opacity once Level 2 styling is complete.
+
+### 4. Prepare Level 3
+
+Existing supported mechanics:
+
+- All three gem types
+- Row and column bonuses
+- Three-piece puzzle sets, pending dedicated tests
+- One key unlocking multiple locks of the same colour
+
+New mechanics:
+
+#### Rockets and planets
+
+- Each crossed rocket allows one planet to be crossed.
+- Rockets are interchangeable and have no fixed planet assignment.
+- Planets have no die value and cannot be selected during regular dice placement.
+- Planet crossings occur during the end-of-turn phase.
+- All required planet crossings must be completed before advancing.
+- Level 3 has one rocket and one planet.
+- Level 4 has three rockets and three planets.
+
+#### Flags
+
+- Flags award 10, 6, 3 or 1 point based on completion order.
+- Players completing a flag simultaneously receive the same applicable reward.
+- Flag scoring is resolved during the end-of-turn phase.
+- Required flag scoring must be completed before advancing.
+- Level 3 has one flag.
+- Level 4 has two flags.
+
+#### End-of-turn design
+
+Continue using a single `isEndOfTurn` boolean while two phases remain sufficient.
+
+- Regular turn covers dice placement and cell selection.
+- End of turn covers bomb scribbling, planet crossings and flag scoring.
+- Advance only when all mandatory actions have been resolved.
+
+Extend snapshots, storage validation, Undo and Restart when introducing new mutable game state.
 
 ## Known follow-ups and risks
 
-- A nonempty row match can still omit a required column if its configured cell is missing. Validate configured coordinates, gem values, puzzle counts, unique puzzle colours and matching key/lock colours.
-- Unknown route IDs currently throw. Consider a user-facing fallback if invalid routes become a problem.
-- Tentative future rules to verify: Levels 3 and 4 may use three-piece blue sets, Level 6 may have only row bonuses, and Level 8 may require end-of-game scoring. Keep one total until a distinct calculation is needed.
-- Optional future work includes placement assistance, bomb eligibility highlighting and stricter board-cell types.
+### Technical maintenance
+
+- Review remaining comments, test descriptions and naming after renaming `isBombCheckMode` to `isEndOfTurn`.
+- Update outdated references to the 500 ms action lock.
+- Correct `currentPlayerIndex` in `createFirstTurnGame()` to 0.
+- Review `createMidGame()` for consistency with relative player indexes and round transitions.
+- Review existing injected dependencies for the readonly convention.
+- Address GitHub Actions Node.js 20 deprecation warnings.
+- Consider saved-game format versioning when introducing additional mechanics.
+
+### Validation and recovery
+
+- Current storage validation checks structure and value ranges.
+- Cell key validity and consistency between stored Sets are not yet fully validated.
+- Browser storage can be unavailable or cleared by the operating system.
+- Verify that an existing save is never accidentally overwritten during initialization.
+- Verify that automatic end-of-turn confirmation saves the final resulting state.
+
+### Level configuration
+
+- A nonempty row match can still omit a required column if its configured cell is missing.
+- Validate configured coordinates, gem values, puzzle counts, unique puzzle colours and matching key/lock colours.
+- Unknown route IDs currently throw. Consider a user-facing fallback.
+- Level 6 appears to contain only row bonuses.
+- Level 8 may require separate end-of-game scoring.
+- Keep one total until a distinct calculation is needed.
+
+Optional future improvements include placement assistance and stricter board-cell types.
 
 ## Reference material
 

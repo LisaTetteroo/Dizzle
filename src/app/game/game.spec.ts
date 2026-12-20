@@ -120,7 +120,7 @@ describe('Game', () => {
       // Assert
       expect(component.selectedCells.size).toBe(0);
       expect(component.crossedCells).toContain('1-3');
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
     });
 
     it('should show a confirmation popup when finishing an empty turn', () => {
@@ -133,7 +133,7 @@ describe('Game', () => {
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.showEmptyTurnConfirmation).toBe(true);
     });
 
@@ -152,7 +152,7 @@ describe('Game', () => {
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.showEmptyTurnConfirmation).toBe(false);
     });
 
@@ -171,7 +171,7 @@ describe('Game', () => {
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.showEmptyTurnConfirmation).toBe(false);
       expect(component.crossedCells.size).toBe(0);
     });
@@ -183,14 +183,14 @@ describe('Game', () => {
       const index = component.boardCells.findIndex(cell => cell.key === '3-2');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const bombCell = allCells.item(index);
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
 
       // Act
       bombCell!.click();
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.scribbledBombs).toContain('3-2');
     });
@@ -201,7 +201,7 @@ describe('Game', () => {
       const index = component.boardCells.findIndex(cell => cell.key === '3-2');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const bombCell = allCells.item(index);
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       component.scribbledBombs.add('3-2');
 
       // Act
@@ -209,7 +209,7 @@ describe('Game', () => {
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.scribbledBombs.size).toBe(0);
     });
@@ -220,7 +220,7 @@ describe('Game', () => {
       const index = component.boardCells.findIndex(cell => cell.key === '3-2');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const bombCell = allCells.item(index);
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       component.scoredScribbledBombs.add('3-2');
       component.scribbledBombs.add('3-2');
 
@@ -229,7 +229,7 @@ describe('Game', () => {
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.scoredScribbledBombs).toContain('3-2');
       expect(component.scribbledBombs).toContain('3-2');
     });
@@ -240,14 +240,14 @@ describe('Game', () => {
       const index = component.boardCells.findIndex(cell => cell.key === '1-3');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const cell = allCells.item(index);
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
 
       // Act
       cell!.click();
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.scribbledBombs.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.selectedCells.size).toBe(0);
@@ -257,7 +257,7 @@ describe('Game', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       component.scribbledBombs.add('3-2');
       component.crossedCells.add('1-3');
 
@@ -266,7 +266,7 @@ describe('Game', () => {
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.scribbledBombs).toContain('3-2');
       expect(component.crossedCells).toContain('1-3');
       expect(component.scoredCrossedCells).toContain('1-3');
@@ -280,7 +280,7 @@ describe('Game', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       component.currentPlayerIndex = 1;
       component.currentRound = 1;
 
@@ -289,7 +289,7 @@ describe('Game', () => {
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.currentRound).toBe(2);
     });
@@ -315,7 +315,7 @@ describe('Game', () => {
       expect(component.scoredCrossedCells).toContain('1-3');
       expect(component.scribbledBombs.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.currentPlayerIndex).toBe(1);
       expect(component.currentRound).toBe(1);
       expect(component.hasAvailableBombs).toBe(false);
@@ -334,12 +334,12 @@ describe('Game', () => {
       fixture.detectChanges();
 
       // Assert
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.isTurnActionLocked()).toBe(true)
     });
 
-    it('should release the turn action lock after 500 ms', () => {
+    it('should release the turn action lock after 1000 ms', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
@@ -348,13 +348,13 @@ describe('Game', () => {
       finishTurnButton!.click();
       fixture.detectChanges();
 
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.isTurnActionLocked()).toBe(true)
 
-      vi.advanceTimersByTime(499)
+      vi.advanceTimersByTime(999)
 
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.isTurnActionLocked()).toBe(true)
 
@@ -575,7 +575,7 @@ describe('Game', () => {
       vi.useFakeTimers()
       finishTurnButton!.click();
       fixture.detectChanges();
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
       undoButton!.click();
       fixture.detectChanges();
@@ -587,7 +587,7 @@ describe('Game', () => {
       expect(component.scribbledBombs.size).toBe(0);
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.gameFinished).toBe(false);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.currentRound).toBe(1);
@@ -601,11 +601,11 @@ describe('Game', () => {
       const undoButton = compiled.querySelector<HTMLElement>('.undo-button');
       component.crossedCells.add('1-3');
       component.scribbledBombs.add('3-2');
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       vi.useFakeTimers()
       finishTurnButton!.click();
       fixture.detectChanges();
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
       undoButton!.click();
       fixture.detectChanges();
@@ -616,7 +616,7 @@ describe('Game', () => {
       expect(component.scribbledBombs).toContain('3-2');
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.gameFinished).toBe(false);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.currentRound).toBe(1);
@@ -634,14 +634,14 @@ describe('Game', () => {
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.gameFinished = false;
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       finishTurnButton!.click();
       fixture.detectChanges();
 
 
       // Assert
       expect(component.gameFinished).toBe(true);
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.currentPlayerIndex).toBe(1);
       expect(component.currentRound).toBe(component.totalRounds);
       expect(compiled.querySelector('.game-over-popup')).not.toBeNull();
@@ -657,11 +657,11 @@ describe('Game', () => {
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.gameFinished = false;
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       vi.useFakeTimers();
       finishTurnButton!.click();
       fixture.detectChanges();
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
 
       // Act 
@@ -675,7 +675,7 @@ describe('Game', () => {
       expect(component.scribbledBombs).toContain('3-2');
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
-      expect(component.isBombCheckMode).toBe(true);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.gameFinished).toBe(false);
       expect(component.currentPlayerIndex).toBe(1);
       expect(component.currentRound).toBe(component.totalRounds);
@@ -695,7 +695,7 @@ describe('Game', () => {
       component.scoredCrossedCells.add('1-3');
       component.scribbledBombs.add('3-2');
       component.scoredScribbledBombs.add('3-2');
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.startingPlayerIndex = 1;
@@ -703,7 +703,7 @@ describe('Game', () => {
       vi.useFakeTimers();
       finishTurnButton!.click();
       fixture.detectChanges();
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
 
       expect(component.canUndo).toBe(true);
@@ -719,7 +719,7 @@ describe('Game', () => {
       expect(component.scribbledBombs.size).toBe(0);
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.gameFinished).toBe(false);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.currentRound).toBe(1);
@@ -739,7 +739,7 @@ describe('Game', () => {
       component.scoredCrossedCells.add('1-3');
       component.scribbledBombs.add('3-2');
       component.scoredScribbledBombs.add('3-2');
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.startingPlayerIndex = 0;
@@ -747,7 +747,7 @@ describe('Game', () => {
       vi.useFakeTimers();
       finishTurnButton!.click();
       fixture.detectChanges();
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
 
       expect(component.gameFinished).toBe(true);
@@ -776,7 +776,7 @@ describe('Game', () => {
       expect(component.scribbledBombs.size).toBe(0);
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
       expect(component.gameFinished).toBe(false);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.currentRound).toBe(1);
@@ -992,7 +992,7 @@ describe('Game', () => {
       vi.useFakeTimers()
       finishTurnButton!.click();
       fixture.detectChanges();
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
       undoButton!.click();
       fixture.detectChanges();
@@ -1003,7 +1003,7 @@ describe('Game', () => {
       expect(component.selectedCells).not.toContain(component.boardCells[index].key);
       expect(component.selectedCells).toContain(keyCell!.key);
       expect(component.crossedCells).not.toContain(keyCell!.key);
-      expect(component.isBombCheckMode).toBe(false);
+      expect(component.isEndOfTurn).toBe(false);
     });
 
     it('should lock cells again when restarting the game', () => {
@@ -1019,7 +1019,7 @@ describe('Game', () => {
       component.crossedCells.add(keyCell!.key);
       component.scoredCrossedCells.add(keyCell!.key);
       component.gameFinished = false;
-      component.isBombCheckMode = true;
+      component.isEndOfTurn = true;
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.startingPlayerIndex = 1;
@@ -1027,7 +1027,7 @@ describe('Game', () => {
       vi.useFakeTimers();
       finishTurnButton!.click();
       fixture.detectChanges();
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
       expect(component.canUndo).toBe(true);
       expect(component['isLockUnlocked'](color!)).toBe(true);

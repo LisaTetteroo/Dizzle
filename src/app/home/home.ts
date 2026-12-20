@@ -1,7 +1,9 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { PlayerSetupService } from '../player-setup';
+import { GameStorage } from '../game-storage';
+import { SavedGame } from '../models/game-state.model';
 
 @Component({
   selector: 'app-home',
@@ -10,22 +12,33 @@ import { PlayerSetupService } from '../player-setup';
   styleUrl: './home.css'
 })
 export class Home {
-  private playerSetup = inject(PlayerSetupService);
+  private readonly playerSetup = inject(PlayerSetupService);
+  private readonly gameStorage = inject(GameStorage);
+  private readonly router = inject(Router);
 
-playerCount = this.playerSetup.playerCount;
-playerNames = [...this.playerSetup.playerNames];
+  protected readonly savedGame = this.gameStorage.loadGame();
 
-updatePlayerCount(count: number): void {
-  while (this.playerNames.length < count) {
-    this.playerNames.push(`Player ${this.playerNames.length + 1}`);
+  playerCount = this.playerSetup.playerCount;
+  playerNames = [...this.playerSetup.playerNames];
+
+  updatePlayerCount(count: number): void {
+    while (this.playerNames.length < count) {
+      this.playerNames.push(`Player ${this.playerNames.length + 1}`);
+    }
+
+    this.playerNames = this.playerNames.slice(0, count);
+    this.playerCount = count;
+    this.savePlayers();
   }
 
-  this.playerNames = this.playerNames.slice(0, count);
-  this.playerCount = count;
-  this.savePlayers();
-}
+  savePlayers(): void {
+    this.playerSetup.setPlayers(this.playerNames);
+  }
 
-savePlayers(): void {
-  this.playerSetup.setPlayers(this.playerNames);
-}
+  protected resumeGame(game: SavedGame): void {
+    this.playerSetup.setPlayers(game.playerNames);
+    this.router.navigate(['/game', game.gameId], {
+      state: { resume: true }
+    });
+  }
 }

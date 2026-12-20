@@ -1,25 +1,17 @@
 
 import { Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { PlayerSetupService } from '../player-setup';
+import { GameStorage } from '../game-storage'
+import { getTotalRounds } from '../game-rules';
+import { GameSnapshot } from '../models/game-state.model';
 import { CellSymbol as CellSymbolComponent } from '../cell-symbol/cell-symbol';
 import { RowBonus, GemType, PuzzleSet, SymbolColor, LevelConfig } from '../models/board.model';
 import { LEVEL_CONFIGS } from '../levels/level-registry';
 
-interface GameSnapshot {
-  selectedCells: Set<string>;
-  crossedCells: Set<string>;
-  scribbledBombs: Set<string>;
-  scoredCrossedCells: Set<string>;
-  scoredScribbledBombs: Set<string>;
-  isBombCheckMode: boolean;
-  gameFinished: boolean;
-  currentPlayerIndex: number;
-  currentRound: number;
-}
 
 @Component({
   selector: 'app-game',
@@ -33,8 +25,12 @@ export class Game {
   /*======
     Inject
     ======*/
-  private route = inject(ActivatedRoute);
-  private playerSetup = inject(PlayerSetupService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly playerSetup = inject(PlayerSetupService);
+  private readonly gameStorage = inject(GameStorage);
+  private readonly router = inject(Router);
+  private readonly shouldResume =
+    this.router.currentNavigation()?.extras.state?.['resume'] === true;
 
   /*======
     Level config
@@ -72,7 +68,7 @@ export class Game {
   scoredScribbledBombs = new Set<string>();
 
   // Game state //
-  isBombCheckMode = false;
+  isEndOfTurn = false;
   gameFinished = false;
   showEmptyTurnConfirmation = false;
   isTurnActionLocked = signal(false);
@@ -85,6 +81,12 @@ export class Game {
 
   // Undo state //
   private undoSnapshot: GameSnapshot | null = null;
+
+  constructor() {
+    if (this.shouldResume) {
+      this.resumeGame();
+    }
+  }
 
   /*=======
     Getters
@@ -111,14 +113,7 @@ export class Game {
   }
 
   get totalRounds(): number {
-    const roundsPerPlayerCount: Record<number, number> = {
-      1: 10,
-      2: 6,
-      3: 4,
-      4: 3
-    };
-
-    return roundsPerPlayerCount[this.playerNames.length] ?? 10;
+    return getTotalRounds(this.playerNames.length);
   }
 
   // Board getters //
@@ -280,7 +275,7 @@ export class Game {
   }
 
   protected handleBoardTap(key: string): void {
-    if (this.isBombCheckMode) {
+    if (this.isEndOfTurn) {
       this.scribbleBomb(key);
     } else {
       this.toggleCell(key);
@@ -311,6 +306,7 @@ export class Game {
     }
 
     this.selectedCells = this.toggleSetEntry(this.selectedCells, key);
+    this.saveCurrentGame();
   }
 
   private scribbleBomb(key: string): void {
@@ -330,6 +326,7 @@ export class Game {
     }
 
     this.scribbledBombs = this.toggleSetEntry(this.scribbledBombs, key);
+    this.saveCurrentGame();
   }
 
   private toggleSetEntry(set: Set<string>, key: string): Set<string> {
@@ -404,7 +401,7 @@ export class Game {
       return;
     }
 
-    if (!this.isBombCheckMode && this.selectedCells.size === 0) {
+    if (!this.isEndOfTurn && this.selectedCells.size === 0) {
       this.showEmptyTurnConfirmation = true;
       return;
     }
@@ -431,15 +428,17 @@ export class Game {
     this.isTurnActionLocked.set(true);
     this.saveUndoSnapshot();
 
-    if (this.isBombCheckMode) {
-      this.confirmBombCheck();
+    if (this.isEndOfTurn) {
+      this.confirmEndOfTurn();
     } else {
       this.finishTurn();
     }
 
+    this.saveCurrentGame();
+
     setTimeout(() => {
       this.isTurnActionLocked.set(false);
-    }, 500);
+    }, 1000);
   }
 
   private finishTurn(): void {
@@ -450,21 +449,21 @@ export class Game {
     this.selectedCells = new Set<string>();
 
     // Start bomb check
-    this.isBombCheckMode = true;
+    this.isEndOfTurn = true;
 
     // Automatically confirm if no bombs remain
     if (!this.hasAvailableBombs) {
-      this.confirmBombCheck();
+      this.confirmEndOfTurn();
     }
   }
 
-  private confirmBombCheck(): void {
-    if (!this.isBombCheckMode) return;
+  private confirmEndOfTurn(): void {
+    if (!this.isEndOfTurn) return;
 
     this.scoredCrossedCells = new Set(this.crossedCells);
     this.scoredScribbledBombs = new Set(this.scribbledBombs);
 
-    this.isBombCheckMode = false;
+    this.isEndOfTurn = false;
 
     // Check whether the game has ended
     const isLastPlayer =
@@ -486,39 +485,70 @@ export class Game {
     }
   }
 
-  // Undo methods //
-
+  // Undo & save methods //
   protected undoLastAction(): void {
     if (!this.canUndo || !this.undoSnapshot) return;
 
-    const snapshot = this.undoSnapshot;
+    this.restoreGameSnapshot(this.undoSnapshot);
+    this.undoSnapshot = null;
+    this.saveCurrentGame();
+  }
 
+  private saveUndoSnapshot(): void {
+    this.undoSnapshot = this.createGameSnapshot()
+  }
+
+  private createGameSnapshot(): GameSnapshot {
+    return {
+      selectedCells: new Set(this.selectedCells),
+      crossedCells: new Set(this.crossedCells),
+      scribbledBombs: new Set(this.scribbledBombs),
+      scoredCrossedCells: new Set(this.scoredCrossedCells),
+      scoredScribbledBombs: new Set(this.scoredScribbledBombs),
+      isEndOfTurn: this.isEndOfTurn,
+      gameFinished: this.gameFinished,
+      currentPlayerIndex: this.currentPlayerIndex,
+      currentRound: this.currentRound
+    };
+  }
+
+  private restoreGameSnapshot(snapshot: GameSnapshot): void {
     this.selectedCells = new Set(snapshot.selectedCells);
     this.crossedCells = new Set(snapshot.crossedCells);
     this.scribbledBombs = new Set(snapshot.scribbledBombs);
     this.scoredCrossedCells = new Set(snapshot.scoredCrossedCells);
     this.scoredScribbledBombs = new Set(snapshot.scoredScribbledBombs);
 
-    this.isBombCheckMode = snapshot.isBombCheckMode;
+    this.isEndOfTurn = snapshot.isEndOfTurn;
     this.gameFinished = snapshot.gameFinished;
     this.currentPlayerIndex = snapshot.currentPlayerIndex;
     this.currentRound = snapshot.currentRound;
-
-    this.undoSnapshot = null;
   }
 
-  private saveUndoSnapshot(): void {
-    this.undoSnapshot = {
-      selectedCells: new Set(this.selectedCells),
-      crossedCells: new Set(this.crossedCells),
-      scribbledBombs: new Set(this.scribbledBombs),
-      scoredCrossedCells: new Set(this.scoredCrossedCells),
-      scoredScribbledBombs: new Set(this.scoredScribbledBombs),
-      isBombCheckMode: this.isBombCheckMode,
-      gameFinished: this.gameFinished,
-      currentPlayerIndex: this.currentPlayerIndex,
-      currentRound: this.currentRound
+  private saveCurrentGame(): void {
+    if (this.gameId === null) {
+      return;
+    }
+    const gameSave = {
+      gameId: this.gameId,
+      playerNames: this.playerNames,
+      startingPlayerIndex: this.startingPlayerIndex,
+      gameState: this.createGameSnapshot(),
+      undoSnapshot: this.undoSnapshot
     };
+
+    this.gameStorage.saveGame(gameSave);
+  }
+
+  private resumeGame(): void {
+    const savedGame = this.gameStorage.loadGame();
+    if (!savedGame || savedGame.gameId !== this.gameId) {
+      return;
+    }
+
+    this.restoreGameSnapshot(savedGame.gameState);
+    this.undoSnapshot = savedGame.undoSnapshot;
+    this.startingPlayerIndex = savedGame.startingPlayerIndex;
   }
 
   // Restart methods //
@@ -537,8 +567,10 @@ export class Game {
     this.scoredCrossedCells = new Set<string>();
     this.scoredScribbledBombs = new Set<string>();
 
-    this.isBombCheckMode = false;
+    this.isEndOfTurn = false;
     this.gameFinished = false;
+
+    this.saveCurrentGame();
   }
 }
 
