@@ -1,4 +1,4 @@
-export type CellSymbol = 'gem' | 'bomb' | 'puzzle' | 'cross' | 'key' | 'lock';
+export type CellSymbol = 'gem' | 'bomb' | 'puzzle' | 'cross' | 'key' | 'lock' | 'rocket' | 'planet' | 'flag';
 
 export type GemType = 1 | 2 | 3;
 
@@ -15,6 +15,8 @@ export interface RowBonus {
   row: number;
   points: number;
   columns: Array<number>;
+  arrowColumn?: number;
+  arrowDirection?: 'left' | 'right';
 }
 
 export interface PuzzleSet {
@@ -24,9 +26,9 @@ export interface PuzzleSet {
 }
 
 export interface LevelConfig {
-    boardRows:  (BoardCell | null)[][];
-    columnBonuses: Record<number, number>;
-    rowBonuses: RowBonus[];
-    puzzleSets: PuzzleSet[];
-    gemTypes: GemType[];
+  boardRows: (BoardCell | null)[][];
+  columnBonuses: Record<number, number>;
+  rowBonuses: RowBonus[];
+  puzzleSets: PuzzleSet[];
+  gemTypes: GemType[];
 } 

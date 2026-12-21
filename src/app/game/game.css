@@ -138,12 +138,21 @@
 
 .board-grid {
     display: grid;
+    --gap: 6px;
+    --padding: 10px;
 
-    --cell-size: min(calc((100cqw - 74px) / 10),
-            calc((100cqh - 62px) / 8));
+    --horizontal-space: calc((var(--columns) - 1) * var(--gap) + 2 * var(--padding));
 
-    grid-template-columns: repeat(10, var(--cell-size));
-    grid-template-rows: repeat(8, var(--cell-size));
+    --vertical-space: calc((var(--rows) - 1) * var(--gap) + 2 * var(--padding));
+
+    --effective-columns: calc(var(--columns) - 2 + var(--left-column-scale) + var(--right-column-scale));
+
+    --cell-size: min(calc((100cqw - var(--horizontal-space)) / var(--effective-columns)),
+            calc((100cqh - var(--vertical-space)) / var(--rows)));
+
+    grid-template-columns: calc(var(--left-column-scale) * var(--cell-size)) repeat(calc(var(--columns) - 2), var(--cell-size)) calc(var(--right-column-scale) * var(--cell-size));
+
+    grid-template-rows: repeat(var(--rows), var(--cell-size));
 
     gap: 6px;
     padding: 10px;

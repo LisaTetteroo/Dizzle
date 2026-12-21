@@ -1,9 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+
 import { PlayerSetupService } from '../player-setup';
 import { GameStorage } from '../game-storage';
 import { SavedGame } from '../models/game-state.model';
+import { LEVEL_CONFIGS } from '../levels/level-registry';
+
 
 @Component({
   selector: 'app-home',
@@ -17,6 +20,7 @@ export class Home {
   private readonly router = inject(Router);
 
   protected readonly savedGame = this.gameStorage.loadGame();
+  protected readonly levelIds = Object.keys(LEVEL_CONFIGS); 
 
   playerCount = this.playerSetup.playerCount;
   playerNames = [...this.playerSetup.playerNames];

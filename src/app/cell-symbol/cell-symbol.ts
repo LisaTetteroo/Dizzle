@@ -23,12 +23,13 @@ const SYMBOL_COLORS: Record<SymbolColor, string> = {
 })
 export class CellSymbol {
   type = input.required<
-    'gem' | 'bomb' | 'puzzle' | 'row-arrow' | 'column-arrow' | 'key' | 'lock'
+    'gem' | 'bomb' | 'puzzle' | 'row-arrow' | 'column-arrow' | 'key' | 'lock' | 'rocket' | 'planet' | 'flag'
   >();
 
   gemType = input<GemType | null>(null);
   color = input<string>('#64acd6');
   shape = input<'diamond' | 'rhombus' | 'octagon'>('diamond');
+  arrowDirection = input<'left' | 'right'>('right');
   points = input<number | null>(null);
   textColor = input<string>('#19384e');
   symbolColor = input<SymbolColor | null>(null);

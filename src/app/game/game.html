@@ -29,15 +29,17 @@
 
             <!-- Game board -->
             <main class="board-container">
-                <div class="board-grid">
+                <div class="board-grid" [style.--columns]="gridColumnCount" [style.--rows]="gridRowCount"
+                    [style.--right-column-scale]="rightColumnScale" [style.--left-column-scale]="leftColumnScale">
 
                     <!-- Row bonuses -->
-                    @for (bonus of rowBonuses; track bonus.row) {
-                    <div class="row-bonus" [style.grid-row]="bonus.row" [style.grid-column]="1">
+                    @for (bonus of rowBonuses; track $index) {
+                    <div class="row-bonus" [style.grid-row]="bonus.row"
+                        [style.grid-column]="(bonus.arrowColumn ?? 0) + 1">
 
                         <app-cell-symbol type="row-arrow" [points]="bonus.points"
                             [color]="completedRows.includes(bonus) ? '#24618a' : '#9abfd9'"
-                            [textColor]="completedRows.includes(bonus) ? '#ffffff' : '#19384e'">
+                            [textColor]="completedRows.includes(bonus) ? '#ffffff' : '#19384e'" [arrowDirection]="bonus.arrowDirection ?? 'right'">
                         </app-cell-symbol>
 
                     </div>
@@ -110,7 +112,7 @@
 
                     <!-- Column bonuses -->
                     @for (column of bonusColumns; track column) {
-                    <div class="column-bonus" [style.grid-row]="8" [style.grid-column]="column + 1">
+                    <div class="column-bonus" [style.grid-row]="gridRowCount" [style.grid-column]="column + 1">
 
                         <app-cell-symbol type="column-arrow" [points]="columnBonuses[column]"
                             [color]="completedColumns.includes(column) ? '#24618a' : '#9abfd9'"
@@ -167,8 +169,8 @@
             </button>
 
             <!-- Turn action -->
-            <button class="finish-turn-button" [class.bomb-check-button]="isEndOfTurn"
-                [disabled]="isTurnActionBlocked" (click)="handleTurnAction()">
+            <button class="finish-turn-button" [class.bomb-check-button]="isEndOfTurn" [disabled]="isTurnActionBlocked"
+                (click)="handleTurnAction()">
                 {{ isEndOfTurn ? 'Bombs checked' : 'Finish turn' }}
             </button>
 

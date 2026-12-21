@@ -117,6 +117,22 @@ export class Game {
   }
 
   // Board getters //
+  get gridColumnCount(): number {
+    return Math.max(...this.boardRows.map(row => row.length)) + 2;
+  }
+
+  get gridRowCount(): number {
+    return this.boardRows.length + (this.hasColumnBonuses ? 1 : 0);
+  }
+
+  get leftColumnScale(): number {
+    return this.rowBonuses.some(row => (row.arrowColumn ?? 0) === 0 ) ? 1 : 0.2;
+  }
+
+  get rightColumnScale(): number {
+    return this.rowBonuses.some(row => row.arrowColumn === this.gridColumnCount - 1) ? 1 : 0.2;
+  }
+
   get scoreItemCount(): number {
     const countGemPuzzle = this.gemTypes.length + this.puzzleSets.length;
     const bombCount = this.hasBombs ? 1 : 0;

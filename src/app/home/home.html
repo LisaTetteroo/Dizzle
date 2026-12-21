@@ -31,27 +31,24 @@
     </section>
 
     <section class="game-selection">
-      <h2>Select a game</h2>
+      <h2>Select a level</h2>
 
       <div class="game-list">
-        <button class="game-card" routerLink="/game/1">
+        @for (id of levelIds; track id;) {
+        <button class="game-card" [routerLink]="'/game/' + id">
           <span class="game-icon">🎲</span>
-          <span class="game-name">Game 1</span>
-          <span class="game-description">Score sheet 1</span>
+          <span class="game-name">Level {{ id }}</span>
         </button>
+        }
 
-        <button class="game-card" routerLink="/game/2">
-          <span class="game-icon">🎲</span>
-          <span class="game-name">Game 2</span>
-          <span class="game-description">Score sheet 2</span>
+        @if (savedGame) {
+        <button class="game-card" type="button" (click)="resumeGame(savedGame)">
+          <span class="game-icon">⏯️</span>
+          <span class="game-name"> Resume previous game </span>
         </button>
+        }
+
       </div>
     </section>
-
-    @if (savedGame) {
-    <button class="game-card" type="button" (click)="resumeGame(savedGame)">
-      Resume previous game
-    </button>
-    }
   </main>
 </div>
