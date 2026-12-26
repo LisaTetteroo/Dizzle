@@ -4,12 +4,16 @@ import { vi, describe, beforeEach, it, expect, afterEach } from 'vitest';
 import { GameStorage } from './game-storage';
 import { SavedGame } from './models/game-state.model';
 
+
 describe('GameStorage', () => {
   let service: GameStorage;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
     service = TestBed.inject(GameStorage);
+
+    // Keep tests independent of previously saved games.
+    service.clearSavedGame();
   });
 
   afterEach(() => {
@@ -21,12 +25,12 @@ describe('GameStorage', () => {
   });
 
   it('should return null when no saved game exists', () => {
-    // Arrange
-    service.clearSavedGame();
-
-    // Assert
     expect(service.loadGame()).toBeNull();
   });
+
+  /* =========================
+     Save and restore
+     ========================= */
 
   it.each([
     { scenario: 'during the first turn', createGame: createFirstTurnGame },
@@ -34,6 +38,53 @@ describe('GameStorage', () => {
   ])('should restore a saved game $scenario', ({ createGame }) => {
     // Arrange
     const game = createGame();
+
+    // Act
+    const saved = service.saveGame(game);
+    const loadedGame = service.loadGame();
+
+    // Assert
+    expect(saved).toBe(true);
+    expect(loadedGame).toEqual(game);
+  });
+
+  it('should restore assigned flag positions', () => {
+    // Arrange
+    const game = createFirstTurnGame();
+
+    game.gameId = '3';
+    game.gameState = {
+      ...game.gameState,
+      selectedCells: new Set(),
+      scoredCrossedCells: new Set(['1-9']),
+      flagPositionsByColor: { blue: 2 },
+      currentPlayerIndex: 1
+    };
+
+    // Act
+    const saved = service.saveGame(game);
+    const loadedGame = service.loadGame();
+
+    // Assert
+    expect(saved).toBe(true);
+    expect(loadedGame).toEqual(game);
+  });
+
+  it('should restore an open end-of-turn popup', () => {
+    // Arrange
+    const game = createFirstTurnGame();
+
+    game.gameId = '3';
+
+    // The flag has been crossed, but its position
+    // has not yet been assigned or committed.
+    game.gameState = {
+      ...game.gameState,
+      selectedCells: new Set(),
+      newlyCrossedCells: new Set(['1-9']),
+      isEndOfTurn: true,
+      showEndOfTurnPopup: true
+    };
 
     // Act
     const saved = service.saveGame(game);
@@ -58,8 +109,12 @@ describe('GameStorage', () => {
     expect(service.loadGame()).toBeNull();
   });
 
+  /* =========================
+     Saved game validation
+     ========================= */
+
   it('should return null when the saved game has an unknown level ID', () => {
-    // Arange
+    // Arrange
     const game = {
       ...createMidGame(),
       gameId: '999'
@@ -76,7 +131,16 @@ describe('GameStorage', () => {
 
   it.each([
     { playerCount: 0, playerNames: [] },
-    { playerCount: 5, playerNames: ['player 1', 'player 2', 'player 3', 'player 4', 'player 5'] }
+    {
+      playerCount: 5,
+      playerNames: [
+        'player 1',
+        'player 2',
+        'player 3',
+        'player 4',
+        'player 5'
+      ]
+    }
   ])('should return null when the saved game has $playerCount players', ({ playerNames }) => {
     // Arrange
     const game = {
@@ -112,6 +176,10 @@ describe('GameStorage', () => {
     // Assert
     expect(loadedGame).toBeNull();
   });
+
+  /* =========================
+     Snapshot validation
+     ========================= */
 
   it.each([
     { scenario: 'below the minimum', currentPlayerIndex: -1 },
@@ -175,10 +243,93 @@ describe('GameStorage', () => {
     expect(loadedGame).toBeNull();
   });
 
+  /* =========================
+     Flag validation
+     ========================= */
+
+  it.each([
+    { scenario: 'an unknown color', value: { red: 1 } },
+    { scenario: 'a position below the minimum', value: { blue: 0 } },
+    { scenario: 'a position above the maximum', value: { blue: 5 } },
+    { scenario: 'a non-integer position', value: { blue: 1.5 } },
+    { scenario: 'a string position', value: { blue: '1' } },
+    { scenario: 'a null position', value: { blue: null } },
+    { scenario: 'a null record', value: null },
+    { scenario: 'an array instead of a record', value: [] },
+    { scenario: 'a string instead of a record', value: 'blue' },
+    { scenario: 'a missing record', value: undefined }
+  ])('should return null when flagPositionsByColor contains $scenario', ({ value }) => {
+    // Arrange
+    const game = createMidGame();
+    game.gameId = '3';
+
+    expect(service.saveGame(game)).toBe(true);
+
+    // Modify the stored JSON directly to simulate corrupted
+    // data that does not conform to the TypeScript model.
+    const storedGame = JSON.parse(
+      localStorage.getItem(service['storageKey'])!
+    );
+
+    storedGame.gameState.flagPositionsByColor = value;
+
+    // JSON.stringify omits undefined object properties,
+    // allowing us to test a missing property as well.
+    localStorage.setItem(
+      service['storageKey'],
+      JSON.stringify(storedGame)
+    );
+
+    // Act
+    const loadedGame = service.loadGame();
+
+    // Assert
+    expect(loadedGame).toBeNull();
+  });
+
+  /* =========================
+     Popup state validation
+     ========================= */
+
+  it.each([
+    { scenario: 'a string', value: 'true' },
+    { scenario: 'a number', value: 1 },
+    { scenario: 'null', value: null },
+    { scenario: 'missing', value: undefined }
+  ])('should return null when showEndOfTurnPopup is $scenario', ({ value }) => {
+    // Arrange
+    const game = createMidGame();
+    expect(service.saveGame(game)).toBe(true);
+
+    // Bypass serialization to test the runtime validation
+    // of invalid or missing popup state.
+    const storedGame = JSON.parse(
+      localStorage.getItem(service['storageKey'])!
+    );
+
+    storedGame.gameState.showEndOfTurnPopup = value;
+
+    localStorage.setItem(
+      service['storageKey'],
+      JSON.stringify(storedGame)
+    );
+
+    // Act
+    const loadedGame = service.loadGame();
+
+    // Assert
+    expect(loadedGame).toBeNull();
+  });
+
+  /* =========================
+     Storage error handling
+     ========================= */
+
   it('should return null when the JSON is corrupted', () => {
     // Arrange
     localStorage.setItem(service['storageKey'], '{"gameId": "1",');
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+    const errorSpy = vi.spyOn(console, 'error')
+      .mockImplementation(() => { });
 
     // Act
     const loadedGame = service.loadGame();
@@ -242,52 +393,58 @@ describe('GameStorage', () => {
   });
 
   function createMidGame(): SavedGame {
-    return {
-      gameId: '1',
-      playerNames: ['player 1', 'player 2'],
-      startingPlayerIndex: 1,
-      gameState: {
-        selectedCells: new Set(['1-3', '1-4']),
-        crossedCells: new Set(['2-1', '2-2']),
-        scribbledBombs: new Set(['3-2', '3-8']),
-        scoredCrossedCells: new Set(['2-1', '2-2']),
-        scoredScribbledBombs: new Set(['3-2', '3-8']),
-        isEndOfTurn: false,
-        gameFinished: false,
-        currentPlayerIndex: 1,
-        currentRound: 3
-      },
-      undoSnapshot: {
-        selectedCells: new Set(),
-        crossedCells: new Set(['2-1', '2-2']),
-        scribbledBombs: new Set(['3-2', '3-8']),
-        scoredCrossedCells: new Set(['2-1', '2-2']),
-        scoredScribbledBombs: new Set(['3-2']),
-        isEndOfTurn: true,
-        gameFinished: false,
-        currentPlayerIndex: 0,
-        currentRound: 2
-      }
-    };
-  }
+  return {
+    gameId: '1',
+    playerNames: ['player 1', 'player 2'],
+    startingPlayerIndex: 1,
+    gameState: {
+      selectedCells: new Set(['1-3', '1-4']),
+      newlyCrossedCells: new Set(),
+      selectedBombScribbles: new Set(),
+      scoredCrossedCells: new Set(['2-1', '2-2']),
+      scoredScribbledBombs: new Set(['3-2', '3-8']),
+      flagPositionsByColor: {},
+      isEndOfTurn: false,
+      showEndOfTurnPopup: false,
+      gameFinished: false,
+      currentPlayerIndex: 1,
+      currentRound: 3
+    },
+    undoSnapshot: {
+      selectedCells: new Set(),
+      newlyCrossedCells: new Set(),
+      selectedBombScribbles: new Set(['3-8']),
+      scoredCrossedCells: new Set(['2-1', '2-2']),
+      scoredScribbledBombs: new Set(['3-2']),
+      flagPositionsByColor: {},
+      isEndOfTurn: true,
+      showEndOfTurnPopup: false,
+      gameFinished: false,
+      currentPlayerIndex: 0,
+      currentRound: 3
+    }
+  };
+}
 
-  function createFirstTurnGame(): SavedGame {
-    return {
-      gameId: '1',
-      playerNames: ['player 1', 'player 2'],
-      startingPlayerIndex: 1,
-      gameState: {
-        selectedCells: new Set(['1-3', '1-4']),
-        crossedCells: new Set(),
-        scribbledBombs: new Set(),
-        scoredCrossedCells: new Set(),
-        scoredScribbledBombs: new Set(),
-        isEndOfTurn: false,
-        gameFinished: false,
-        currentPlayerIndex: 1,
-        currentRound: 1
-      },
-      undoSnapshot: null
-    };
-  }
+function createFirstTurnGame(): SavedGame {
+  return {
+    gameId: '1',
+    playerNames: ['player 1', 'player 2'],
+    startingPlayerIndex: 1,
+    gameState: {
+      selectedCells: new Set(['1-3', '1-4']),
+      newlyCrossedCells: new Set(),
+      selectedBombScribbles: new Set(),
+      scoredCrossedCells: new Set(),
+      scoredScribbledBombs: new Set(),
+      flagPositionsByColor: {},
+      isEndOfTurn: false,
+      showEndOfTurnPopup: false,
+      gameFinished: false,
+      currentPlayerIndex: 0,
+      currentRound: 1
+    },
+    undoSnapshot: null
+  };
+}
 });

@@ -1,18 +1,21 @@
 import { Component, input, computed } from '@angular/core';
-import { GemType, SymbolColor } from '../models/board.model';
+import { SymbolColor, CellSymbol as BoardCellSymbol } from '../models/board.model';
 
-const GEM_APPEARANCES: Record<GemType, {
-  shape: 'diamond' | 'rhombus' | 'octagon';
-  color: string;
-}> = {
-  1: { shape: 'rhombus', color: '#a88cdb' },
-  2: { shape: 'octagon', color: '#91cda8' },
-  3: { shape: 'diamond', color: '#64acd6' }
+const GEM_SHAPES: Record<SymbolColor, 'diamond' | 'rhombus' | 'octagon' | 'NA'> = {
+  purple: 'rhombus',
+  green: 'octagon',
+  blue: 'diamond',
+  yellow: 'NA',
+  coral: 'NA'
+
 };
 
 const SYMBOL_COLORS: Record<SymbolColor, string> = {
   blue: '#64acd6',
-  green: '#91cda8'
+  green: '#91cda8',
+  purple: '#a88cdb',
+  yellow:'#f8d48a',
+  coral: '#df8580'
 };
 
 @Component({
@@ -21,15 +24,15 @@ const SYMBOL_COLORS: Record<SymbolColor, string> = {
   templateUrl: './cell-symbol.html',
   styleUrl: './cell-symbol.css'
 })
+
 export class CellSymbol {
   type = input.required<
-    'gem' | 'bomb' | 'puzzle' | 'row-arrow' | 'column-arrow' | 'key' | 'lock' | 'rocket' | 'planet' | 'flag'
+    Exclude<BoardCellSymbol, 'cross'> | 'row-arrow' | 'column-arrow' | 'square'
   >();
 
-  gemType = input<GemType | null>(null);
   color = input<string>('#64acd6');
-  shape = input<'diamond' | 'rhombus' | 'octagon'>('diamond');
-  arrowDirection = input<'left' | 'right'>('right');
+  shape = input<'diamond' | 'rhombus' | 'octagon' | 'NA'>('diamond');
+  arrowDirection = input<'left' | 'right' | 'up' | 'down'>('right');
   points = input<number | null>(null);
   textColor = input<string>('#19384e');
   symbolColor = input<SymbolColor | null>(null);
@@ -37,20 +40,15 @@ export class CellSymbol {
   isUnlocked = input<boolean>(false);
 
   resolvedShape = computed(() => {
-    const gemType = this.gemType();
+    const symbolColor = this.symbolColor();
 
-    return gemType !== null
-      ? GEM_APPEARANCES[gemType].shape
+    return symbolColor !== null
+      ? GEM_SHAPES[symbolColor]
       : this.shape();
   });
 
   resolvedColor = computed(() => {
-    const gemType = this.gemType();
     const symbolColor = this.symbolColor();
-
-    if (gemType !== null) {
-      return GEM_APPEARANCES[gemType].color
-    }
 
     if (symbolColor !== null) {
       return SYMBOL_COLORS[symbolColor];
@@ -58,4 +56,4 @@ export class CellSymbol {
 
     return this.color();
   });
-}
+};

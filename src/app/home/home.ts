@@ -20,7 +20,7 @@ export class Home {
   private readonly router = inject(Router);
 
   protected readonly savedGame = this.gameStorage.loadGame();
-  protected readonly levelIds = Object.keys(LEVEL_CONFIGS); 
+  protected readonly levelIds = Object.keys(LEVEL_CONFIGS);
 
   playerCount = this.playerSetup.playerCount;
   playerNames = [...this.playerSetup.playerNames];
@@ -40,7 +40,6 @@ export class Home {
   }
 
   protected resumeGame(game: SavedGame): void {
-    this.playerSetup.setPlayers(game.playerNames);
     this.router.navigate(['/game', game.gameId], {
       state: { resume: true }
     });

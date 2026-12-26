@@ -1,6 +1,6 @@
 # Dizzle — Project context
 
-Last updated: 2026-12-19
+Last updated: 2026-12-25
 
 This is a living handover document. Update it at stable checkpoints so a new development session can resume without reconstructing the entire conversation. The repository and current source code take precedence over this summary.
 
@@ -14,13 +14,24 @@ This is a living handover document. Update it at stable checkpoints so a new dev
 - Maintain one local recovery save. No permanent score history or synchronization between players. Each player uses their own scorecard.
 - Preserve the original paper board layout and square board cells. Support additional levels and potentially other games later.
 
+## Project access
+
+- The project is accessible through Google Drive.
+- Project folder: [Dizzle-scorecard](https://drive.google.com/drive/folders/1NLw2Zl7zumk9WA0FghplPVawXcC02PfP)
+- Always consult the latest synced source files before advising on changes.
+- Access is read-only by agreement. The user implements all changes.
+- Do not create, edit, move or delete files without explicit permission.
+- If compiler errors contradict the available source files, check whether synchronization is complete.
+- GitHub may be behind the local development version.
+
 ## Development environment
 
 - Windows, VS Code, PowerShell; Angular standalone components.
 - Last reported versions: Angular CLI 22.3.1, Angular 22.3.3, Node 24, Vitest 5.1.2.
 - Repository: https://github.com/LisaTetteroo/Dizzle
 - Deployment: https://lisatetteroo.github.io/Dizzle/
-- Local project: `C:\Users\lisa_\Documenten buiten drive\Dizzle\Dizzle-scorecard`
+- The local project folder is synchronized with Google Drive (.developer account).
+- Open the project root containing `angular.json` in VS Code.
 - Use `npm.cmd` / `ng.cmd` when PowerShell script execution policy blocks the ordinary commands.
 
 ```powershell
@@ -31,11 +42,65 @@ npm.cmd run build -- --configuration production --base-href /Dizzle/
 
 GitHub Actions runs tests before building and deploying to GitHub Pages on pushes to main. Check the workflow result after pushing. Node 20 action deprecation warnings are deferred maintenance.
 
+## Working agreement – Guided development and architecture
+
+The user enjoys the problem-solving aspect of implementing software. She understands architectural principles, but maintaining an overview of the entire architecture and its dependencies requires significant cognitive effort and executive functioning.
+
+### Responsibilities
+
+**Assistant**
+- Maintain the architectural overview.
+- Track previously agreed decisions and their implications.
+- Anticipate dependencies and downstream changes.
+- Ensure consistency across models, configuration, components and game logic.
+- Distinguish necessary changes from optional improvements.
+- Prevent unnecessary complexity and repeated refactoring.
+
+**User**
+- Participate in architectural decisions.
+- Solve implementation problems with guidance.
+- Write and understand the code.
+- Make functional and visual design decisions.
+
+### Development approach
+
+- Guide implementation one step at a time.
+- Provide complete solutions only when explicitly requested.
+- Evaluate proposed changes against the existing architecture before suggesting them.
+- Do not revisit settled architectural decisions without a concrete reason.
+- Do not introduce abstractions, types, properties or methods without a clear purpose.
+- Reduce cognitive load rather than transferring architectural oversight to the user.
+
+### Architectural principles
+
+- The model is the source of truth for valid data structures.
+- Prevent invalid configurations through type definitions and configuration tests rather than redundant gameplay checks.
+- Resolve defaults and enrich configuration data before gameplay consumes it.
+- Preserve type information throughout the application.
+- Use type inference where explicit annotations would discard more specific information.
+- Prefer readable, consistent implementations over unnecessary abstraction.
+- Follow the single responsibility principle without excessive fragmentation.
+
+The purpose of guided development is to support learning and enjoyable problem-solving, not to require the user to compensate for the assistant's lack of architectural oversight.
+
+### Working agreement additions
+
+- Before proposing architectural changes, consider reasonable alternatives, explain their trade-offs and provide a clear recommendation.
+- Maintain architectural oversight without requiring the user to repeatedly challenge inconsistent decisions.
+- Explain the purpose of changes before asking the user to implement them.
+- Check whether existing functionality already fulfills a responsibility before introducing another method, property or safeguard.
+- Use properties and methods for their intended purpose.
+- Verify the relevant source files and exact locations before suggesting changes. Never rely solely on memory when current files are accessible.
+
 ## Development workflow
 
 - Work in English for coding sessions unless requested otherwise.
 - One manageable step at a time; explain the goal and why before implementing.
-- Prefer guided development: Lisa writes the code, then review and test together. Provide copy-paste code when requested or when syntax/implementation is blocking progress.
+- Use guided development by default. Explain the goal,
+  provide hints and let Lisa implement the code herself.
+  Review her implementation before moving on.
+- Provide complete copy-paste implementations only
+  when explicitly requested.
 - Explain unfamiliar TypeScript, CSS, Angular and testing concepts with small concrete examples.
 - Avoid unrelated refactors and prolonged styling detours. Keep code clean and easy to locate when adding levels.
 - Run regression tests at stable checkpoints; commit coherent working changes.
@@ -45,58 +110,184 @@ GitHub Actions runs tests before building and deploying to GitHub Pages on pushe
 
 | Location under `src/app/` | Responsibility |
 | --- | --- |
-| `player-setup.ts` | `PlayerSetupService` keeps names and setup for 1–4 players in memory across level changes. |
-| `models/board.model.ts` | Shared types include `LevelConfig`, `BoardCell`, `CellSymbol`, `GemType`, `SymbolColor`, `PuzzleSet` and `RowBonus`. |
-| `levels/level-registry.ts` | `LEVEL_CONFIGS` maps route IDs to configurations. `Game.getLevelConfig()` checks the ID from `/game/:id` and throws for missing or unknown IDs. |
-| `levels/level-1.config.ts` and `levels/level-2.config.ts` | Each supplies `boardRows`, `rowBonuses`, `columnBonuses`, `gemTypes` and `puzzleSets`. |
-| `game/game.ts` | Board state, user actions, turns, scoring, Undo and Restart. |
-| `game/game.html` | The sidebar and game-over popup render the same `#scoreBreakdown` through `NgTemplateOutlet`. Each keeps its own wrapper, heading, separator and total. |
-| `cell-symbol/` | Draws the SVGs. Gem type determines shape and colour. Puzzles, keys and locks share `SymbolColor`. The lock receives `isUnlocked` from Game. |
+| `player-setup.ts` | `PlayerSetupService` stores player names in memory across level changes and derives `playerCount` from the length of the player names array. |
+| `models/board.model.ts` | Defines valid board cell combinations, positioned cells, symbol types and colours, die values, scoring structures and the `LevelConfig` interface. |
+| `levels/level-registry.ts` | `LEVEL_CONFIGS` maps string IDs to raw level configurations. `getLevelConfig()` retrieves the configuration and throws for unknown IDs. |
+| `levels/level-1.config.ts` through `level-3.config.ts` | Define each level's board layout and scoring configuration for rows, columns and puzzle sets. Optionally override default gem and flag scoring. |
+| `game-rules.ts` | Defines the number of rounds based on player count, default gem and flag scoring, and the bomb penalty. |
+| `levels/level-config-resolver.ts` | Resolves raw level configurations by applying defaults, positioning board cells, completing scoring definitions and deriving puzzle counts and available gem and flag colours. |
+| `game/game.ts` | Manages board state, user interactions, turn phases, popup handling, player rotation, scoring, Undo, Restart and game recovery through snapshots. Delegates persistence to `GameStorage`. |
+| `game/game.html` | Renders the game board, sidebar, controls and popups. Reuses the `#scoreBreakdown` template through `NgTemplateOutlet` in the sidebar and game-over popup. |
+| `cell-symbol/` | Renders SVG board symbols and scoring arrows. Resolves symbol colours and gem shapes using `SymbolColor`. Receives display-specific inputs such as lock state, puzzle amount, arrow direction and points. |
+| `home/home.ts` and `home/home.html` | Manage player setup, dynamically render available levels from `LEVEL_CONFIGS` and offer the option to resume a previously saved game when available. |
+| `models/game-state.model.ts` | Defines `GameSnapshot`, `StoredGameSnapshot`, `SavedGame` and `StoredGame`. Uses mapped and generic types to keep in-memory and stored game structures consistent. |
+| `game-storage.ts` | `GameStorage` handles serialization, deserialization, validation, saving, loading and removal of a single recovery save in `localStorage`. |
 
 ### Board and level configuration
 
-`boardRows` uses `null` for gaps. `boardCells` retains the original grid coordinates when flattening the rows. Both coordinates start at 1. A cell key such as `'3-2'` means row 3, column 2. A key symbol is a separate concept.
+Level configuration follows this sequence:
+`/game/:id` → `getGameId()` → `getLevelConfig(gameId)` → `resolveLevelConfig(config)` → Game getters and template.
 
-| Configuration | Level 1 | Level 2 |
-| --- | --- | --- |
-| Gem types | `[3]` | `[2, 3]` |
-| Puzzles | Blue pair, 10 points | Blue and green pairs, 10 points each |
-| Row bonuses | Rows 2, 4, 5 and 7 earn 10 each | Rows 1 and 7 earn 5 for columns 1–6 only. Rows 3 and 5 earn 15 each. |
-| Column bonuses | Columns 3–7 earn 5, 10, 5, 10 and 5 | Columns 3–6 earn 10 each |
-| Score items | 5 | 7 |
+- `boardRows` uses `null` for gaps.
+- The resolver flattens the board into `boardCells`, excluding gaps while preserving the original grid coordinates.
+- Row and column coordinates are one-based.
+- Each cell receives a unique key based on its coordinates. For example, `3-2` represents row 3, column 2.
 
-- Keep gem types and puzzle sets explicit. Their configured order determines display order within each group.
-- `RowBonus.columns` identifies the scoring part of a row. `bonusColumns` contains the numeric keys of `columnBonuses`. Both completion checks require at least one matching cell.
-- For a new level, register the configuration, check the selection link and add tests for its distinct rules. Verify the layout and values against the supplied sheet before treating them as final.
+
+| Configuration | Level 1 | Level 2 | Level 3 |
+| --- | --- | --- | --- |
+| Gems | Blue (3) | Blue (3), green (2) | Purple (1), green (2), blue (3) |
+| Puzzle sets | Blue pair (10) | Blue and green pairs (10 each) | Blue triple (15) |
+| Bombs | 4 | 4 | 3 |
+| Keys and locks | None | Blue and green | One blue key, two blue locks |
+| Rockets and planets | None | None | One rocket and one planet |
+| Flags | None | None | One blue flag |
+| Row scoring | Rows 2, 4, 5 and 7 earn 10 each | Rows 1 and 7 earn 5 for columns 1–6. Rows 3 and 5 earn 15 each. | Row 2 earns 15. Rows 3–7 earn 5 each for columns 1–5. Row 6 independently earns another 5 for columns 7–9. |
+| Column scoring | Columns 3–7 earn 5, 10, 5, 10 and 5 respectively | Columns 3–6 earn 10 each | Columns 2 and 4 earn 10 each |
+| Score items | 5 | 7 | 8 |
+
+- Gem and flag colours are derived automatically from the board in order of first appearance.
+- Gem and flag scoring use defaults from `game-rules.ts`, which individual levels can override.
+- Puzzle set colours and points are configured explicitly in `puzzleSetScoring`. The resolver derives the required number of pieces per colour from the board.
+- `rowScoring` and `columnScoring` define independently scored groups of cells.
+- Optional `columns` and `rows` properties restrict scoring to specific cells. When omitted, the resolver includes all occupied cells in the corresponding row or column.
+- Multiple scoring groups can exist within the same row or column.
+- Arrow positions and directions can be overridden. Row arrows default to pointing right from column 0. Column arrows default to pointing up from the row below the board.
+- Configuration tests should ensure each scoring group contains at least one valid cell, because `every()` returns true for an empty array.
+- When adding a new level:
+  - Create a new level configuration implementing `LevelConfig`.
+  - Register it in `LEVEL_CONFIGS`.
+  - Level selection buttons are generated automatically.
+  - Add configuration tests and tests for any new mechanics.
+  - Verify board layout, cell values, symbols, scoring groups and arrow positions against the original score sheet.
+  - Verify responsive layout and gameplay on iPad.
 
 ### Turn and board state
 
-- `toggleCell()` and `scribbleBomb()` enforce different eligibility rules. Both call `toggleSetEntry(set, key)`, which returns an updated copy.
-- **Finish turn** moves selections to `crossedCells` and clears `selectedCells`. An empty turn requires confirmation. Bomb checking starts unless no eligible bombs remain, in which case confirmation runs automatically.
-- **Bombs checked** copies crossed cells and scribbles into `scoredCrossedCells` and `scoredScribbledBombs`, then advances the player or round, or finishes the game. Pending scribbles can be toggled. Confirmed ones cannot.
-- **Unlocking** happens when the matching key enters `crossedCells`. Selection alone has no effect. One key can unlock multiple locks of its colour. `isLockUnlocked(color)` drives eligibility and visual feedback. A locked cell has a muted background and closed padlock. Unlocking restores the regular background and opens the padlock.
-- `isTurnActionBlocked` combines the 500 ms action lock and `gameFinished`. The turn button and both turn guards use it. `handleTurnAction()` also checks for an open empty-turn popup.
-- **Undo** restores one snapshot from immediately before the last turn action. Selections, pending bomb scribbles or the action lock can prevent Undo. **Restart** clears board and undo state, preserves player setup and allows a different starting player.
-- For 1, 2, 3 and 4 players, the game lasts 10, 6, 4 and 3 rounds respectively.
+- `onBoardCellTap(cell)` validates board interactions and delegates them according to the current turn phase.
+- During the main phase, `toggleCell()` handles cell selection and enforces lock restrictions.
+- During the end-of-turn phase, `scribbleBomb()` handles pending bomb scribbles and `togglePlanet()` handles planet selections within the earned allowance.
+- All three methods use `toggleSetEntry(set, key)`, which returns an updated copy without mutating the original set.
+- Board interactions trigger an autosave through `saveCurrentGame()`.
+
+- **Finish turn** triggers `onTurnButtonClick()`. An empty main phase requires confirmation before proceeding.
+- `executeTurnAction()` saves an undo snapshot and delegates to the appropriate phase.
+- `finishMainPhase()` transfers selected cells into `newlyCrossedCells`, clears `selectedCells` and activates the end-of-turn phase.
+- If eligible bombs remain or rockets have been newly crossed, the game waits for end-of-turn board interactions. Otherwise, it automatically proceeds to `finishEndOfTurnPhase()`.
+
+- `finishEndOfTurnPhase()` crosses any selected planets.
+- If newly crossed flags require position assignments, the end-of-turn popup opens before the game is saved.
+- Otherwise, the turn proceeds directly to `finalizeTurn()`.
+- `finalizeTurn()` commits the turn score, resets the turn phase, advances the game and saves the updated state.
+- `commitTurnScore()` merges temporary crossings and bomb scribbles into their scored collections and clears the temporary collections.
+
+- **Unlocking** occurs when the matching key is committed to `scoredCrossedCells` at the end of a turn.
+- One key unlocks all locks of the same colour.
+- `isLockUnlocked(color)` determines both selection eligibility and visual feedback.
+- Locked cells have a muted background and closed padlock. Unlocked cells restore their regular background and display an open padlock.
+
+- `isPopupOpen` indicates whether a gameplay popup is active.
+- `isTurnActionBlocked` prevents turn actions during button lockout, while required planet selections remain outstanding or while a popup is open.
+- `activateButtonLockout()` temporarily blocks button interactions to prevent accidental double taps.
+- Button interaction methods validate their respective conditions before executing gameplay actions.
+
+- **Undo** restores the snapshot captured immediately before the last accepted turn action, clears the undo snapshot and saves the restored state.
+- isUndoActionBlocked prevents Undo during the empty-turn and end-of-turn popups, button lockout, active selections or pending bomb scribbles, or when no undo snapshot exists. Undo remains available in the game-over popup.
+- Cancelling the end-of-turn popup also restores the previous snapshot.
+- **Restart** delegates to `initializeGame(startingPlayerIndex)`, which resets gameplay and undo state while retaining the configured level and player names.
+
+- `getTotalRounds(playerCount)` in `game-rules.ts` defines 10, 6, 4 and 3 rounds for 1, 2, 3 and 4 players respectively.
+- `advanceGame()` advances to the next player, starts the next round or marks the game as finished.
 
 ### Scoring
 
 - Scoring uses confirmed sets. Preprinted crosses count towards completion and cannot be selected.
-- Sum the values of confirmed gems. Each confirmed bomb scribble scores −2.
-- `puzzleCountByColor()` checks both the puzzle symbol and colour, so matching keys and locks never count. Each completed set awards its configured points once.
-- `completionBonusCalculation()` groups equal bonus values for display. `totalScore` combines gems, scribbles, puzzles, rows and columns for both views.
-- In `#scoreBreakdown`, use `@for` for gems and puzzle sets. Use `@if` with `hasBombs`, `hasRowBonuses` and `hasColumnBonuses` for optional entries. Show configured categories even at zero points. Keep `scoreItemCount` in sync when adding a category.
+- Gem scoring uses `scoredGems` and the resolved `gemScoring` configuration. Each gem's colour determines its point value.
+- `gemCountByColor()` and `gemScoreByColor()` provide the individual scoring breakdown.
+- Bomb scoring multiplies `scoredScribbledBombs.size` by `BOMB_POINTS` (-2).
+- `scoredPuzzleCellCountByColor()` counts completed puzzle pieces of the specified colour.
+- `completedPuzzleSets` uses `isCellGroupCompleted()` to determine which configured puzzle sets are complete.
+- `puzzleSetScoreByColor()` returns the configured points for a completed set or zero for an incomplete set.
+- Only cells with the puzzle symbol and matching colour contribute to puzzle set completion.
+- Row and column scoring use `isCellGroupCompleted()` to determine which configured scoring groups are complete.
+- `formatCompletionScoreCalculation()` groups identical point values and formats the calculation for display.
+- Flag scoring uses `flagPositionsByColor` and the resolved `flagScoring` configuration. `flagScoreByColor()` returns the points associated with the assigned position.
+- `totalScore` combines gem, bomb, puzzle set, row, column and flag scores.
+- The shared #scoreBreakdown template dynamically displays configured scoring categories, including those with zero points.
+- `scoreItemCount` determines the number of scoring entries from the resolved level configuration.
+
+### Flag assignment
+
+- FLAG_POSITIONS is a readonly numeric tuple from which FlagPosition
+  is derived.
+- All four flag positions remain valid in the model and storage.
+- The interface restricts available positions based on player count
+  to prevent accidental selections.
+- Flag positions are selected using radio buttons.
+- pendingFlagPositionsByColor contains temporary selections.
+- assignFlagPositions() merges pending positions into the committed
+  record and clears the pending record.
+- Pending positions are excluded from snapshots and cleared during
+  snapshot restoration and game initialization.
+- Confirmation is unavailable until all newly crossed flags have
+  assigned positions.
+
+### Calculation formatting
+
+- Row and column calculation getters return arrays of formatted terms.
+- The template renders these terms with separators.
+- CSS controls wrapping and prevents individual terms from splitting.
+- Empty calculations return an empty array, because the total score
+  already displays zero.
+- Avoid constructing data only to deconstruct it in another layer.
+
+### Cell state helpers
+
+- isCellCrossed() accepts a PositionedBoardCell.
+- It reuses isCellCompleted() and checks newly crossed cells.
+- Both scored and newly crossed cells, including preprinted crosses,
+  are correctly represented in the interface.
+
+## Snapshot contract
+
+- `GameSnapshot` represents the gameplay state shared by Undo and game recovery.
+- `StoredGameSnapshot` derives its structure from `GameSnapshot` using a mapped type that converts set property types to string arrays.
+- `SavedGame<TSnapshot>` combines player setup, level ID, starting player, current gameplay state and the optional undo snapshot.
+- `StoredGame` uses `StoredGameSnapshot` for both snapshots.
+- `createGameSnapshot()` and `restoreGameSnapshot()` create independent copies of collections.
+- Temporary button lockout, empty-turn confirmation and the restart player picker are excluded from snapshots.
+- `GameStorage` is responsible for runtime conversion, validation and persistence.
 
 ## Layout decisions
 
-- Board grid scales with available container width/height; cells stay square.
-- Top panels share responsive minimum height. Round tracker and current player typography scale with viewport height.
-- Running score panel fits its content; total sits directly below the breakdown. Undo and Finish turn are anchored at the bottom of the sidebar.
-- `scoreItemCount` counts configured gem types, puzzle sets, one entry for bombs if present and one for each configured bonus category. Angular binds it to `--score-item-count` on `.score-panel`.
-- `--score-icon-size: clamp(30px, calc(35vh / var(--score-item-count)), 56px)` drives adaptive icon and text sizes. Puzzle and bomb icons use a 1.15 multiplier. Row padding and total typography adapt as well.
-- Five to nine scoring categories are the known design range. Nine-item temporary configuration was visually tested in both iPad emulators; final adaptive total typography was accepted. Actual device and future-level verification still needed.
-- Score-list scrolling is a fallback. Running panel-specific adaptive styles should not inadvertently change the final popup.
-- Defer final colour and opacity adjustments until Level 2 has been playtested.
+### Board layout
+
+- Grid dimensions are derived from the resolved level configuration.
+- Cells remain square and maximise available container space.
+- Both outer columns are reserved: full cell width when occupied by a scoring arrow, 0.2 cell width when empty.
+- A bottom row is added only when column scoring arrows require it, with a height of 0.8 cell size.
+- Cell sizing accounts for effective column widths, row heights, gaps and padding.
+- Row and column scoring arrows support configurable positions and directions.
+- Keep 6px gaps and 10px padding.
+
+### Sidebar and scoring layout
+
+- Top panels share responsive minimum height.
+- Round tracker and current player typography scale with viewport height.
+- The running score panel fits its content, with the total directly below the breakdown.
+- Undo and the turn button are anchored at the bottom of the sidebar.
+- `scoreItemCount` determines adaptive sizing based on configured scoring categories, including flags.
+- `--score-icon-size: clamp(30px, calc(35vh / var(--score-item-count)), 56px)` controls adaptive icon and text sizes.
+- Puzzle and bomb icons use a 1.15 size multiplier.
+- Score-list scrolling is a fallback.
+- Running score panel styles should not inadvertently affect the game-over popup.
+
+### Visual verification
+
+- Previous layouts were verified on 11-inch and 13-inch iPad emulators.
+- Scoring panels containing up to nine entries were visually tested.
+- Verify the migrated HTML layout on both iPad screen sizes.
+- Defer final colour and opacity adjustments until gameplay and layout have been verified.
 
 ## Development principles
 
@@ -332,6 +523,7 @@ Use descriptive comments to identify major template sections.
 Avoid comments for small or self-explanatory elements.
 
 ## Regression tests
+The following notes describe regression coverage before the current architecture refactoring. Existing tests must be migrated to the updated game state, method names and snapshot structure. Passing results from previous checkpoints do not establish that the current implementation works.
 
 - `game.spec.ts` groups tests under Level 1, Level 2 and Score panel. `setupGame(levelId)` supplies an `ActivatedRoute` snapshot and creates the fixture. Call it once per test. A second outer setup can cause TestBed to be configured twice.
 - Score panel tests use `it.each()` for missing rows, columns and bombs. Mock the relevant getter on `Game.prototype` **before** calling `setupGame('1')` so the first render sees the override. Restore spies with `vi.restoreAllMocks()` after each test. Scope icon queries to `.score-panel` to exclude the board.
@@ -339,9 +531,549 @@ Avoid comments for small or self-explanatory elements.
 - For interaction tests, prefer clicks followed by `fixture.detectChanges()`. Use fake timers for the 500 ms action lock and restore real timers afterwards.
 - Lock coverage includes wrong-colour and selected keys, crossing a matching key, Undo, Restart and exclusion from puzzle counts. The board test checks the CSS class before and after Finish turn. `cell-symbol.spec.ts` checks that the SVG path changes when unlocked.
 
-## Latest checkpoint
+## Next steps
 
-December 20, 2026
+### 1. Update and run tests
+
+- Migrate existing gameplay and scoring tests.
+- Add coverage for rockets, planets and flags.
+- Verify Undo, Restart and player rotation.
+- Test recovery during all gameplay phases, including popup state.
+- Test incompatible and malformed saved games.
+- Verify automatic saving and provide feedback when saving fails.
+- Run the full test suite and production build.
+
+### 2. Verify recovery on iPad
+
+- Test switching between applications.
+- Test reopening through the iPad dock.
+- Test completely closing and reopening the application.
+- Test offline recovery in airplane mode.
+- Test recovery after restarting the iPad.
+- Verify player names, turn order, scores and board state after recovery.
+
+### 3. Address playtesting feedback
+
+- Improve colour differentiation between keys.
+- Investigate darker, colour-matched symbol outlines.
+- Improve visual feedback when a lock becomes unlocked.
+- Grey out unavailable cells during the end-of-turn phase.
+- Combine the application header and navigation to reclaim vertical space.
+- Resolve score panel scrolling on the 11-inch iPad.
+- Add an option to hide the current score.
+- Verify the one-second turn action lockout during actual gameplay.
+- Review symbol opacity once Level 2 styling is complete.
+
+New mechanics:
+
+#### Rockets and planets
+
+- Each crossed rocket allows one planet to be crossed.
+- Rockets are interchangeable and have no fixed planet assignment.
+- Planets have no die value and cannot be selected during regular dice placement.
+- Planet crossings occur during the end-of-turn phase.
+- All required planet crossings must be completed before advancing.
+- Level 3 has one rocket and one planet.
+- Level 4 has three rockets and three planets.
+
+#### Flags
+
+- Flags award 10, 6, 3 or 1 point based on completion order.
+- Players completing a flag simultaneously receive the same applicable reward.
+- Flag scoring is resolved during the end-of-turn phase.
+- Required flag scoring must be completed before advancing.
+- Level 3 has one flag.
+- Level 4 has two flags.
+
+#### End-of-turn design
+
+Continue using a single `isEndOfTurn` boolean while two phases remain sufficient.
+
+- Regular turn covers dice placement and cell selection.
+- End of turn covers bomb scribbling, planet crossings and flag scoring.
+- Advance only when all mandatory actions have been resolved.
+
+Extend snapshots, storage validation, Undo and Restart when introducing new mutable game state.
+
+## Known follow-ups and risks
+
+### Technical maintenance
+
+- Review remaining comments, test descriptions and naming after renaming `isBombCheckMode` to `isEndOfTurn`.
+- Update outdated references to the 500 ms action lock.
+- Review existing injected dependencies for the readonly convention.
+- Address GitHub Actions Node.js 20 deprecation warnings.
+- Consider saved-game format versioning when introducing additional mechanics.
+
+### Validation and recovery
+
+- Cell key validity and consistency between stored collections are not yet fully validated.
+- Browser storage can be unavailable or cleared by the operating system.
+- Verify recovery when a saved game is missing, invalid or belongs to a different level.
+- Verify that the restart player picker is consistent with the restored starting player.
+- Verify recovery while the end-of-turn popup is open.
+- Test Undo after game completion.
+- Verify that automatic turn progression saves the final resulting state.
+
+### Level configuration
+
+- A nonempty row match can still omit a required column if its configured cell is missing.
+- Validate configured coordinates, gem values, puzzle counts, unique puzzle colours and matching key/lock colours.
+- Unknown route IDs currently throw. Consider a user-facing fallback.
+- Level 6 appears to contain only row bonuses.
+- Level 8 may require separate end-of-game scoring.
+- Keep one total until a distinct calculation is needed.
+
+Optional future improvements include placement assistance and stricter board-cell types.
+
+## Reference material
+
+- Score sheets: https://a.storyblok.com/f/187813/x/704d8f1ffa/diz01_dizzle_content_scoreblocks.pdf
+- English rules: https://www.schmidtspiele.de/files/Retail/72dpi_PNG/88241_Dizzle_GB.pdf
+
+Reference links were previously supplied; availability and rule details have not been reverified for this checkpoint.
+
+# Checkpoints
+
+## Latest checkpoint – 26 December 2026
+
+### Game test migration
+
+All existing tests in `game.spec.ts` have been migrated
+to the refactored architecture and passed successfully.
+
+| Test suite | Status |
+| --- | --- |
+| Level 1 | 31/31 passed |
+| Level 2 | 11/11 passed |
+| Score panel | 3/3 passed |
+| Total | 45/45 passed |
+
+### Completed
+
+- Migrated board interaction and turn progression tests.
+- Updated scoring assertions and calculation arrays.
+- Updated Undo, Restart and player rotation tests.
+- Updated key and lock tests to reflect committed crossings.
+- Replaced mocked score panel getters with temporary level
+  configuration modifications.
+- Restored original level configurations using try/finally.
+
+### Resume here
+
+- Run the remaining regression tests.
+- Add new Level 3 tests for rockets, planets and flags
+  using guided development.
+- Run the full test suite and production build.
+
+## checkpoint December 25
+
+The Game class refactoring, storage migration and HTML
+integration are complete.
+
+### Completed
+
+- Updated snapshot serialization, deserialization and validation.
+- Updated existing storage tests and added flag-related test coverage.
+- Migrated the game template to the refactored Game class.
+- Updated scoring arrows, board state indicators and button handlers.
+- Added support for downward-pointing column arrows.
+- Integrated flag scoring and the flag assignment popup.
+- Restored Undo availability in the game-over popup.
+- Standardized scoring terminology in HTML and CSS.
+- Simplified row and column calculation formatting by returning
+  arrays of formatted terms rather than joining and splitting strings.
+
+### Verification status
+
+- Successful application build.
+- Successful initial manual test of flag assignment and scoring.
+- Full regression testing has not yet been performed.
+- Extensive gameplay, recovery and iPad testing remain outstanding.
+
+### Resume here
+
+Start with reviewing and migrating `game.spec.ts`.
+The storage tests have already been updated but have not yet been run.
+
+No outstanding production-code migration tasks have been identified.
+
+## Refactoring progress – 24 December 2026
+
+### Working agreement additions
+
+- Before proposing architectural changes, consider reasonable alternatives, their trade-offs and provide a clear recommendation.
+- Maintain architectural oversight without requiring the user to repeatedly challenge inconsistent decisions.
+- Explain the purpose of changes before asking the user to implement them.
+- Check whether existing functionality already fulfills a responsibility before introducing another method, property or safeguard.
+- Use properties and methods for their intended purpose.
+
+### Getter refactoring
+
+Reviewed and updated all existing getters.
+
+- Model-derived collections use inferred return types.
+- Individual scored symbols use the terminology scoredGems and scoredFlags.
+- Completed scoring groups use completedRows, completedColumns and completedPuzzleSets.
+- Aggregated scoring getters use totalRowScore, totalColumnScore, totalPuzzleSetScore, totalGemScore, totalFlagScore and totalBombScore.
+- Removed unnecessary count getters and simple boolean getters with no meaningful additional responsibility.
+- GemScoring and FlagScoring are complete records. Only level-specific overrides are partial.
+- Introduced BOMB_POINTS in game-rules.ts.
+- Introduced isCellNewlyCrossed() as a shared cell state helper.
+- Planet selection requirements are derived from newly crossed rockets and fulfilled planet selections, independently of gameplay phase.
+
+### Bomb state refactoring
+
+Replace the overlapping scribbledBombs and scoredScribbledBombs collections with:
+
+- selectedBombScribbles: pending, reversible bomb scribbles.
+- scoredScribbledBombs: committed bomb scribbles.
+
+Bomb scribbles require only two logical states, unlike dice cells which require selected, crossed and scored states.
+
+Removed the obsolete scribbledBombs property and newlyScribbledBombs getter.
+
+All outdated references must be reviewed individually. In particular:
+- Bomb availability
+- Undo availability
+- Committing the turn score
+- Snapshots and persistence
+- Restart
+- HTML rendering
+
+When finalizing a turn, merge selected bomb scribbles into scored bomb scribbles and clear the selection.
+
+### Board interaction methods
+
+Refactored handleBoardTap() to onBoardCellTap().
+
+- Accepts a PositionedBoardCell directly instead of looking it up using a key.
+- Centralizes shared interaction restrictions: open popups, preprinted crosses, crossed cells and committed bomb scribbles.
+- Routes bomb and planet interactions during the end-of-turn phase.
+- Only routes die-bearing cells to toggleCell() during the main phase.
+- Private action methods no longer repeat restrictions already enforced by the event handler.
+- Lock validation relies on the mandatory color defined in the board model.
+- Planet selection uses hasPendingPlanetSelections and allows deselection even when the selection allowance is fulfilled.
+- toggleSetEntry() and isLockUnlocked() remain unchanged.
+
+### Button interaction and double-click prevention
+
+Use the on...Click or on...Tap naming convention for interface event handlers.
+
+Introduced isPopupOpen to describe whether any game popup is visible.
+
+Renamed the lockout signal to isButtonLockoutActive.
+
+Double-click prevention must use one shared mechanism:
+
+- isButtonLockoutActive stores the temporary lockout state.
+- activateButtonLockout() activates it and releases it after one second.
+- Button handlers check permission and activate the lockout when accepting a gameplay-changing interaction.
+- Opening or cancelling a confirmation popup does not activate the lockout.
+- executeTurnAction() must not contain button permission checks or lockout management.
+
+Do not use popup visibility properties as alternative double-click prevention mechanisms.
+
+### Current stopping point
+
+Board interaction methods have been refactored.
+
+Button interaction methods are partially refactored.
+
+Resume with:
+1. Correct the signal read in confirmEmptyTurn() to isButtonLockoutActive().
+2. Rename confirmEmptyTurn() and cancelEmptyTurn() to onConfirmEmptyTurnClick() and onCancelEmptyTurnClick().
+3. Remove the old permission check, lockout activation and timer from executeTurnAction().
+4. Continue reviewing turn progression methods.
+5. Complete flag confirmation and color-specific scoring methods.
+6. Review undo, snapshots, persistence and restart, including the new bomb state and flag positions.
+7. Update HTML and consolidate calculation-string formatting in TypeScript.
+8. Finish tests and address remaining compilation errors.
+
+The shared lockout mechanism must also be used for accepted Undo and flag confirmation interactions.
+
+### Organization
+
+Complete the functional refactoring before reorganizing the file.
+
+The eventual high-level grouping should distinguish:
+- Game setup and interface
+- Game actions
+- Scoring
+- State management
+
+Keep feature-specific scoring functionality together where practical.
+
+The current refactoring is unfinished and has not been fully compiled or tested.
+
+## Architecture refactoring – 23 December 2026
+
+### Separation of responsibilities
+
+- `board.model.ts`: defines valid cell structures, symbol types and scoring configuration.
+- `game-rules.ts`: defines shared game rules and default scoring values.
+- `level-registry.ts`: registers levels and retrieves their configuration.
+- `level-config-resolver.ts`: resolves optional configuration, applies defaults and derives board information.
+- `cell-symbol`: handles visual representation of symbols independently of game logic and scoring.
+- `game.ts`: manages gameplay, runtime state, turn progression and score calculations.
+
+### Board model
+
+Replaced the original generic `BoardCell` interface with a union of specific cell interfaces:
+
+- `RegularDieCell`
+- `ConfigurableSymbolDieCell`
+- `FixedSymbolDieCell`
+- `ConfigurableSymbolCell` (reserved for future expansion)
+- `FixedSymbolCell`
+
+These types enforce which properties are required, optional or prohibited.
+
+Additional decisions:
+
+- Renamed `value` to `dieValue` to distinguish dice values from scoring values.
+- `DieValue` is restricted to integers 1 through 6.
+- Symbol-only cells no longer use a die value of 0.
+- Configurable symbols require a color.
+- Fixed symbols do not accept a configurable color.
+- Symbol definitions are independent of their use within cells.
+- `PositionedBoardCell` extends the board cell structure with row, column and key, while preserving the original cell restrictions.
+- Avoid introducing additional cell types for individual symbols when type narrowing and inference can provide the necessary information.
+
+### Scoring configuration
+
+Renamed bonuses to scoring for consistent terminology.
+
+Scoring categories:
+
+- RowScoring
+- ColumnScoring
+- PuzzleSetScoring
+- GemScoring
+- FlagScoring
+
+Row and column scoring now follow the same configuration structure.
+
+- Individual cell positions can be specified when only part of a row or column is required.
+- If omitted, all existing cells in that row or column are required.
+- Arrow position and direction can be overridden.
+- Default row arrows are positioned on the left, pointing right.
+- Default column arrows are positioned below the board, pointing up.
+
+Puzzle sets are identified by color. All puzzle pieces of that color are required to complete the set. The required amount can therefore be derived from the board rather than specified separately.
+
+Gems are identified by color instead of a numerical GemType.
+
+Default gem scoring:
+- Purple: 1
+- Green: 2
+- Blue: 3
+
+Default flag scoring by position:
+- First: 10
+- Second: 6
+- Third: 3
+- Fourth: 1
+
+Individual levels can override default scoring values.
+
+### Level configuration resolver
+
+The resolver prepares configuration before gameplay begins.
+
+Responsibilities:
+
+- Generate positioned board cells from boardRows.
+- Assign row, column and key to each existing cell.
+- Resolve omitted row and column scoring cell collections.
+- Resolve default arrow positions and directions.
+- Merge default scoring with level-specific overrides.
+- Derive the gem colors and flag colors present on the board.
+
+Game consumes the resolved configuration rather than repeatedly resolving or validating it during gameplay.
+
+### Type inference
+
+Preserve the type information established by the model and resolver.
+
+- Explicitly type method parameters and state properties where necessary.
+- Use explicit primitive return types where they improve readability.
+- Use inferred return types for model-derived objects and collections.
+- Avoid broad return annotations such as BoardCell[] when they discard positioning information or required symbol properties.
+- Use type narrowing when retrieving specific symbol cells.
+
+Type inference is not weaker typing. It can preserve more information than an explicit, broader return type.
+
+### Cell completion
+
+Centralize individual cell completion in `isCellCompleted()`.
+
+A cell is completed when:
+- It is a preprinted cross.
+- Its key is present in scoredCrossedCells.
+
+Use `isCellGroupCompleted()` to check completion of collections of cells.
+
+Reuse this method for:
+- Row scoring
+- Column scoring
+- Puzzle set scoring
+- Future scoring based on specific groups of cells
+
+Invalid or empty scoring groups should be prevented through configuration tests, not repeated gameplay validation.
+
+Completion getters should return collections of cells or scoring configurations. Determine their length only where a count is required.
+
+### Current refactoring status
+
+- Board model refactored.
+- Level configurations updated.
+- Default scoring introduced.
+- Level configuration resolver introduced.
+- Cell symbol component migrated from GemType to SymbolColor.
+- Game properties and getters partially migrated.
+
+Next:
+1. Finish reviewing getter return types and cell type narrowing.
+2. Update scoring getters and methods.
+3. Review remaining gameplay methods.
+4. Update HTML and scoring panel.
+5. Complete flag scoring and persistence.
+6. Write basic gameplay and level configuration tests.
+
+The refactoring is still in progress and has not yet been fully compiled or tested.
+
+## Progress update – 2026-12-22
+
+### Completed
+- Implemented rocket and planet interactions during end of turn.
+- Renamed turn buttons to "Lock in dice" and "Finish turn".
+- Restructured header with responsive sizing and a separate
+  outlined "Back to levels" button.
+- Improved adaptive board sizing and optical vertical centring.
+- Visually verified Levels 1–3 on both iPad sizes.
+- Created custom flag and poop SVG symbols.
+- Flags reuse the existing symbol colour palette.
+- Removed duplicate symbol type definitions using Exclude<>.
+
+### Flag scoring – work in progress
+- Added FlagPosition type and optional flagPoints to LevelConfig.
+- Level 3 flag points: 1st = 10, 2nd = 6, 3rd = 3, 4th = 1.
+- Added flagPositionsByColor to store achieved positions.
+- Assumption: each flag colour occurs only once per level.
+- Added newlyCrossedFlags getter and showFlagScoring property.
+- Refactored confirmEndOfTurn() to open the flag popup when
+  needed, otherwise call finalizeTurn().
+- finalizeTurn() commits scoring state and advances the game.
+- Flag scoring is not yet fully implemented or tested.
+
+### Turn flow and method responsibilities
+
+### Phase 1 – Regular turn (dice placement)
+- Player selects and deselects board cells.
+- Clicking "Lock in dice" calls handleTurnAction().
+- An empty turn requires confirmation before continuing.
+- executeTurnAction() saves an undo snapshot and calls finishTurn().
+- finishTurn() crosses the selected cells, clears the selection
+  and enters the end-of-turn phase.
+
+### Phase 2 – End-of-turn board actions
+- Player checks bombs and selects planets where applicable.
+- Mandatory board actions must be completed before continuing.
+- If no board-related actions are available, this phase
+  is automatically skipped.
+- Clicking "Finish turn" calls confirmEndOfTurn().
+- Remaining selected planets are crossed.
+
+### Phase 3 – Additional scoring
+- confirmEndOfTurn() checks for newly crossed flags.
+- If there are no new flags, call finalizeTurn().
+- Otherwise, display the flag scoring popup.
+- Player assigns a finishing position to each newly crossed flag.
+- Confirming the popup validates the positions, closes the
+  popup, calls finalizeTurn() and saves the game.
+- This phase does not involve further board interaction.
+
+### Phase 4 – Turn finalisation
+- Commit crossed cells and scribbled bombs to the scored state.
+- Reset the end-of-turn phase.
+- Advance to the next player or round.
+- If it was the last player's last round, finish the game.
+
+### Important considerations
+- Do not update scoredCrossedCells before flag scoring is complete.
+  newlyCrossedFlags depends on the difference between crossed
+  and scored cells.
+- Flag points are calculated from stored finishing positions
+  and the level configuration.
+- Review undo and persistence across all phases.
+- Keep the flow straightforward and extensible for future levels.
+
+### Refactoring consideration
+Review method names before introducing more game mechanics.
+Several current names are too similar despite having
+different responsibilities.
+
+Prefer names that describe what a method actually does,
+rather than variations of "finish", "confirm" and "finalize".
+
+### Method responsibilities and refactoring
+
+Review existing turn-related methods for the Single
+Responsibility Principle.
+
+- Each method should have one clear responsibility.
+- Method names should accurately describe that responsibility.
+- Separate game-state changes, validation, scoring,
+  navigation between players and persistence where appropriate.
+- Methods coordinating a phase should call the relevant
+  smaller methods in the correct order.
+- Avoid duplicated logic and unnecessary intermediate methods.
+- Avoid overengineering: only extract logic when it improves
+  readability, testability or maintainability.
+
+Review the turn flow and method names before introducing
+further level-specific mechanics.
+
+### Next steps
+- Implement setFlagPosition().
+- Build flag scoring popup and validate position selections.
+- Calculate flag scores from positions and level configuration.
+- Integrate flag state into save/restore, undo and restart.
+- Restore any temporary changes made to Level 3 for symbol testing.
+- Add end-of-turn reminders alongside the round tracker.
+- Add or update basic tests for planets, flags and turn flow.
+- Implement Level 4, including poop penalties, multiple flags
+  and a four-cell square bonus.
+
+### Deferred
+- Home screen redesign.
+- Final opacity and visual polish.
+- Levels 5–8.
+
+## checkpoint December 21, 2026
+
+All existing regression tests passing locally.
+
+### Completed
+
+- Added and registered Level 3 configuration.
+- Extended the board model with rocket, planet and flag symbols.
+- Implemented dynamic grid dimensions and square cell sizing.
+- Implemented adaptive outer column widths.
+- Made column bonus positioning dynamic.
+- Added bidirectional row bonus arrows.
+- Resolved overlapping row bonuses in Level 3.
+- Made home level selection dynamic using LEVEL_CONFIGS.
+- Visually verified Levels 1–3 and both iPad screen sizes.
+
+### Commit
+
+c7f8087 — Add Level 3 configuration and adaptive board layout
+
+Deployment status: succesfull
+
+## checkpoint December 20, 2026
 
 **76/76 tests passing locally**, including 22 GameStorage tests.
 
@@ -446,117 +1178,3 @@ Rejected actions and opening or closing temporary popups do not require saving.
 - Use `private readonly` for injected dependencies, unless template access requires `protected readonly`.
 - Prefer shared pure functions for rules required by multiple classes.
 - Continue applying DRY, KISS, YAGNI and Separation of Concerns.
-
-## Next steps
-
-### 1. Complete game recovery testing
-
-- Add integration tests for automatic saving.
-- Test restoring selected cells during the first turn.
-- Test restoring a game midway through a round.
-- Test restoring pending end-of-turn actions.
-- Test restoring Undo availability and consuming an undo snapshot.
-- Test restarting with the same and a different starting player.
-- Test restoring a finished game.
-- Verify that starting a new game behaves correctly when a previous save exists.
-- Ensure integration tests use isolated storage.
-- Add user feedback when saving fails.
-
-### 2. Verify recovery on iPad
-
-- Test switching between applications.
-- Test reopening through the iPad dock.
-- Test completely closing and reopening the application.
-- Test offline recovery in airplane mode.
-- Test recovery after restarting the iPad.
-- Verify player names, turn order, scores and board state after recovery.
-
-### 3. Address playtesting feedback
-
-- Improve colour differentiation between keys.
-- Investigate darker, colour-matched symbol outlines.
-- Improve visual feedback when a lock becomes unlocked.
-- Grey out unavailable cells during the end-of-turn phase.
-- Combine the application header and navigation to reclaim vertical space.
-- Resolve score panel scrolling on the 11-inch iPad.
-- Add an option to hide the current score.
-- Verify the one-second turn action lockout during actual gameplay.
-- Review symbol opacity once Level 2 styling is complete.
-
-### 4. Prepare Level 3
-
-Existing supported mechanics:
-
-- All three gem types
-- Row and column bonuses
-- Three-piece puzzle sets, pending dedicated tests
-- One key unlocking multiple locks of the same colour
-
-New mechanics:
-
-#### Rockets and planets
-
-- Each crossed rocket allows one planet to be crossed.
-- Rockets are interchangeable and have no fixed planet assignment.
-- Planets have no die value and cannot be selected during regular dice placement.
-- Planet crossings occur during the end-of-turn phase.
-- All required planet crossings must be completed before advancing.
-- Level 3 has one rocket and one planet.
-- Level 4 has three rockets and three planets.
-
-#### Flags
-
-- Flags award 10, 6, 3 or 1 point based on completion order.
-- Players completing a flag simultaneously receive the same applicable reward.
-- Flag scoring is resolved during the end-of-turn phase.
-- Required flag scoring must be completed before advancing.
-- Level 3 has one flag.
-- Level 4 has two flags.
-
-#### End-of-turn design
-
-Continue using a single `isEndOfTurn` boolean while two phases remain sufficient.
-
-- Regular turn covers dice placement and cell selection.
-- End of turn covers bomb scribbling, planet crossings and flag scoring.
-- Advance only when all mandatory actions have been resolved.
-
-Extend snapshots, storage validation, Undo and Restart when introducing new mutable game state.
-
-## Known follow-ups and risks
-
-### Technical maintenance
-
-- Review remaining comments, test descriptions and naming after renaming `isBombCheckMode` to `isEndOfTurn`.
-- Update outdated references to the 500 ms action lock.
-- Correct `currentPlayerIndex` in `createFirstTurnGame()` to 0.
-- Review `createMidGame()` for consistency with relative player indexes and round transitions.
-- Review existing injected dependencies for the readonly convention.
-- Address GitHub Actions Node.js 20 deprecation warnings.
-- Consider saved-game format versioning when introducing additional mechanics.
-
-### Validation and recovery
-
-- Current storage validation checks structure and value ranges.
-- Cell key validity and consistency between stored Sets are not yet fully validated.
-- Browser storage can be unavailable or cleared by the operating system.
-- Verify that an existing save is never accidentally overwritten during initialization.
-- Verify that automatic end-of-turn confirmation saves the final resulting state.
-
-### Level configuration
-
-- A nonempty row match can still omit a required column if its configured cell is missing.
-- Validate configured coordinates, gem values, puzzle counts, unique puzzle colours and matching key/lock colours.
-- Unknown route IDs currently throw. Consider a user-facing fallback.
-- Level 6 appears to contain only row bonuses.
-- Level 8 may require separate end-of-game scoring.
-- Keep one total until a distinct calculation is needed.
-
-Optional future improvements include placement assistance and stricter board-cell types.
-
-## Reference material
-
-- Score sheets: https://a.storyblok.com/f/187813/x/704d8f1ffa/diz01_dizzle_content_scoreblocks.pdf
-- English rules: https://www.schmidtspiele.de/files/Retail/72dpi_PNG/88241_Dizzle_GB.pdf
-
-Reference links were previously supplied; availability and rule details have not been reverified for this checkpoint.

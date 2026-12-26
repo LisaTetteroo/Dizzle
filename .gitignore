@@ -42,3 +42,12 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# files
+*.xlsx
+*.pdf
+level 5.jpeg
+level 6.jpeg
+level 7.jpeg
+level 8.jpeg
+

@@ -1,39 +1,42 @@
+import { FlagPosition, SymbolColor } from './board.model';
+
 export interface GameSnapshot {
+    // Board state
     selectedCells: Set<string>;
-    crossedCells: Set<string>;
-    scribbledBombs: Set<string>;
+    newlyCrossedCells: Set<string>;
+    selectedBombScribbles: Set<string>;
     scoredCrossedCells: Set<string>;
     scoredScribbledBombs: Set<string>;
+    flagPositionsByColor: Partial<Record<SymbolColor, FlagPosition>>;
+
+    // Game state
     isEndOfTurn: boolean;
+    showEndOfTurnPopup: boolean;
     gameFinished: boolean;
+
+    // Player and round state
     currentPlayerIndex: number;
     currentRound: number;
 }
 
-export interface SavedGame {
+// Derive the storage snapshot from GameSnapshot so both stay in sync.
+// Convert Set<string> properties to arrays for JSON storage.
+// Preserve all other property types.
+export type StoredGameSnapshot = {
+    [K in keyof GameSnapshot]:
+        GameSnapshot[K] extends Set<string>
+            ? string[]
+            : GameSnapshot[K];
+};
+
+export interface SavedGame<TSnapshot = GameSnapshot> {
     gameId: string;
     playerNames: string[];
     startingPlayerIndex: number;
-    gameState: GameSnapshot;
-    undoSnapshot: GameSnapshot | null;
+    gameState: TSnapshot;
+    undoSnapshot: TSnapshot | null;
 }
 
-export interface StoredGameSnapshot {
-    selectedCells: string[];
-    crossedCells: string[];
-    scribbledBombs: string[];
-    scoredCrossedCells: string[];
-    scoredScribbledBombs: string[];
-    isEndOfTurn: boolean;
-    gameFinished: boolean;
-    currentPlayerIndex: number;
-    currentRound: number;
-}
+export type StoredGame = SavedGame<StoredGameSnapshot>;
 
-export interface StoredGame {
-    gameId: string;
-    playerNames: string[];
-    startingPlayerIndex: number;
-    gameState: StoredGameSnapshot;
-    undoSnapshot: StoredGameSnapshot | null;
-}
+

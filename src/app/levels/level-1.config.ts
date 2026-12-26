@@ -1,108 +1,110 @@
-import { BoardCell, RowBonus, GemType, PuzzleSet, LevelConfig } from '../models/board.model';
-
-// export const puzzleSets: PuzzleSet[] = [{color: 'blue', amount: 2, points: 10}];
-
-const puzzleSets: PuzzleSet[] = [
-  { color: 'blue', amount: 2, points: 10 },
-];
+import {
+    BoardCell,
+    RowScoring,
+    ColumnScoring,
+    PuzzleSetScoring,
+    LevelConfig
+} from '../models/board.model';
 
 const boardRows: (BoardCell | null)[][] = [
   [
     null, null,
-    { value: 2 }, { value: 1 },
+    { dieValue: 2 }, { dieValue: 1 },
     null,
-    { value: 3 }, { value: 5 },
+    { dieValue: 3 }, { dieValue: 5 },
     null, null
   ],
   [
-    { value: 5, symbol: 'gem', gem: 3 },
-    { value: 6 },
-    { value: 4 },
-    { value: 5 },
-    { value: 6 },
-    { value: 4 },
-    { value: 3, symbol: 'puzzle', color: 'blue' },
-    { value: 2 },
-    { value: 3, symbol: 'gem', gem: 3 }
+    { dieValue: 5, symbol: 'gem', color: 'blue' },
+    { dieValue: 6 },
+    { dieValue: 4 },
+    { dieValue: 5 },
+    { dieValue: 6 },
+    { dieValue: 4 },
+    { dieValue: 3, symbol: 'puzzle', color: 'blue' },
+    { dieValue: 2 },
+    { dieValue: 3, symbol: 'gem', color: 'blue' }
   ],
   [
     null,
-    { value: 3, symbol: 'bomb' },
-    { value: 1, symbol: 'gem', gem: 3 },
-    { value: 3 },
-    { value: 4 },
-    { value: 5 },
-    { value: 1 },
-    { value: 5, symbol: 'bomb' },
+    { dieValue: 3, symbol: 'bomb' },
+    { dieValue: 1, symbol: 'gem', color: 'blue' },
+    { dieValue: 3 },
+    { dieValue: 4 },
+    { dieValue: 5 },
+    { dieValue: 1 },
+    { dieValue: 5, symbol: 'bomb' },
     null
   ],
   [
-    { value: 6, symbol: 'gem', gem: 3 },
-    { value: 5 },
-    { value: 3 },
-    { value: 6 },
-    { value: 0, symbol: 'cross' },
-    { value: 1 },
-    { value: 2 },
-    { value: 4 },
-    { value: 3 }
+    { dieValue: 6, symbol: 'gem', color: 'blue' },
+    { dieValue: 5 },
+    { dieValue: 3 },
+    { dieValue: 6 },
+    { symbol: 'cross' },
+    { dieValue: 1 },
+    { dieValue: 2 },
+    { dieValue: 4 },
+    { dieValue: 3 }
   ],
   [
-    { value: 2 },
-    { value: 1 },
-    { value: 5 },
-    { value: 5 },
-    { value: 0, symbol: 'cross' },
-    { value: 2 },
-    { value: 4 },
-    { value: 6 },
-    { value: 1, symbol: 'gem', gem: 3 }
+    { dieValue: 2 },
+    { dieValue: 1 },
+    { dieValue: 5 },
+    { dieValue: 5 },
+    { symbol: 'cross' },
+    { dieValue: 2 },
+    { dieValue: 4 },
+    { dieValue: 6 },
+    { dieValue: 1, symbol: 'gem', color: 'blue' }
   ],
   [
     null,
-    { value: 4, symbol: 'bomb' },
-    { value: 6 },
-    { value: 2 },
-    { value: 3 },
-    { value: 6 },
-    { value: 3, symbol: 'gem', gem: 3 },
-    { value: 2, symbol: 'bomb' },
+    { dieValue: 4, symbol: 'bomb' },
+    { dieValue: 6 },
+    { dieValue: 2 },
+    { dieValue: 3 },
+    { dieValue: 6 },
+    { dieValue: 3, symbol: 'gem', color: 'blue' },
+    { dieValue: 2, symbol: 'bomb' },
     null
   ],
   [
-    { value: 4, symbol: 'gem', gem: 3 },
-    { value: 6 },
-    { value: 1, symbol: 'puzzle', color: 'blue' },
-    { value: 2 },
-    { value: 5 },
-    { value: 4 },
-    { value: 1 },
-    { value: 6 },
-    { value: 2, symbol: 'gem', gem: 3 }
+    { dieValue: 4, symbol: 'gem', color: 'blue' },
+    { dieValue: 6 },
+    { dieValue: 1, symbol: 'puzzle', color: 'blue' },
+    { dieValue: 2 },
+    { dieValue: 5 },
+    { dieValue: 4 },
+    { dieValue: 1 },
+    { dieValue: 6 },
+    { dieValue: 2, symbol: 'gem', color: 'blue' }
   ]
 ];
 
-const rowBonuses: RowBonus[] = [
-  { row: 2, points: 10, columns: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
-  { row: 4, points: 10, columns: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
-  { row: 5, points: 10, columns: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
-  { row: 7, points: 10, columns: [1, 2, 3, 4, 5, 6, 7, 8, 9] }
+const rowScoring: RowScoring[] = [
+  { row: 2, points: 10 },
+  { row: 4, points: 10 },
+  { row: 5, points: 10 },
+  { row: 7, points: 10 }
 ];
 
-const columnBonuses: Record<number, number> = {
-  3: 5,
-  4: 10,
-  5: 5,
-  6: 10,
-  7: 5
-};
+const columnScoring: ColumnScoring[] = [
+{column: 3, points: 5 },
+{column: 4, points: 10 },
+{column: 5, points: 5 },
+{column: 6, points: 10 },
+{column: 7, points: 5 },
+];
 
-const gemTypes: GemType[] = [3];
+const puzzleSetScoring: PuzzleSetScoring[] = [
+  { color: 'blue', points: 10 },
+];
 
 export const level1Config: LevelConfig = {
     boardRows,
-    columnBonuses,
-    rowBonuses,
-    puzzleSets,
-    gemTypes,
+    rowScoring,
+    columnScoring,
+    puzzleSetScoring,
 };
+

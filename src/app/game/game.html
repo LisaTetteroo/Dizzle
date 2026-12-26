@@ -1,348 +1,482 @@
 <div class="game-page">
+  <div class="game-layout">
+    <!-- Left column -->
+    <section class="board-section">
+      <!-- Round tracker -->
+      <div class="round-tracker">
+        <span class="round-label">Round</span>
 
-    <header class="game-header">
-        <button routerLink="/">← Games</button>
-        <h1>Level {{ gameId }}</h1>
-    </header>
+        @for (marker of roundMarkers; track $index; let i = $index) {
+          <div
+            class="round-marker"
+            [class.active]="marker === '/'"
+            [class.completed]="marker === 'X'"
+          >
+            @if (marker === 'X') {
+              <span class="round-check">✓</span>
+            } @else {
+              <span class="round-number">{{ i + 1 }}</span>
+            }
+          </div>
+        }
+      </div>
 
-    <div class="game-layout">
-
-        <!-- Left column -->
-        <section class="board-section">
-
-            <!-- Round tracker -->
-            <div class="round-tracker">
-                <span class="round-label">Round</span>
-
-                @for (marker of roundMarkers; track $index; let i = $index) {
-                <div class="round-marker" [class.active]="marker === '/'" [class.completed]="marker === 'X'">
-
-                    @if (marker === 'X') {
-                    <span class="round-check">✓</span>
-                    } @else {
-                    <span class="round-number">{{ i + 1 }}</span>
-                    }
-
-                </div>
-                }
+      <!-- Game board -->
+      <main class="board-container">
+        <div
+          class="board-grid"
+          [style.--columns]="gridColumnCount"
+          [style.--rows]="gridRowCount"
+          [style.--right-column-scale]="rightColumnScale"
+          [style.--left-column-scale]="leftColumnScale"
+          [style.--bottom-row-scale]="bottomRowScale"
+        >
+          <!-- Row scores -->
+          @for (row of rowScoring; track $index) {
+            <div
+              class="row-score"
+              [style.grid-row]="row.row"
+              [style.grid-column]="row.arrowPositionColumn + 1"
+            >
+              <app-cell-symbol
+                type="row-arrow"
+                [points]="row.points"
+                [color]="completedRows.includes(row) ? '#24618a' : '#9abfd9'"
+                [textColor]="completedRows.includes(row) ? '#ffffff' : '#19384e'"
+                [arrowDirection]="row.arrowDirection"
+              >
+              </app-cell-symbol>
             </div>
+          }
 
-            <!-- Game board -->
-            <main class="board-container">
-                <div class="board-grid" [style.--columns]="gridColumnCount" [style.--rows]="gridRowCount"
-                    [style.--right-column-scale]="rightColumnScale" [style.--left-column-scale]="leftColumnScale">
+          <!-- Board cells -->
+          @for (cell of boardCells; track cell.key) {
+            <div
+              class="board-cell"
+              (click)="onBoardCellTap(cell)"
+              [style.grid-row]="cell.row"
+              [style.grid-column]="cell.column + 1"
+              [class.selected]="selectedCells.has(cell.key)"
+              [class.crossed]="isCellCrossed(cell)"
+              [class.scribbled]="
+                selectedBombScribbles.has(cell.key) || scoredScribbledBombs.has(cell.key)
+              "
+              [class.scribble-pending]="selectedBombScribbles.has(cell.key)"
+              [class.locked]="cell.symbol === 'lock' && !isLockUnlocked(cell.color)"
+            >
+              @if (cell.dieValue !== undefined) {
+                <svg class="die-face" viewBox="0 0 100 100">
+                  @if (cell.dieValue >= 2) {
+                    <circle cx="27" cy="27" r="8.5" />
+                    <circle cx="73" cy="73" r="8.5" />
+                  }
 
-                    <!-- Row bonuses -->
-                    @for (bonus of rowBonuses; track $index) {
-                    <div class="row-bonus" [style.grid-row]="bonus.row"
-                        [style.grid-column]="(bonus.arrowColumn ?? 0) + 1">
+                  @if (cell.dieValue >= 4) {
+                    <circle cx="73" cy="27" r="8.5" />
+                    <circle cx="27" cy="73" r="8.5" />
+                  }
 
-                        <app-cell-symbol type="row-arrow" [points]="bonus.points"
-                            [color]="completedRows.includes(bonus) ? '#24618a' : '#9abfd9'"
-                            [textColor]="completedRows.includes(bonus) ? '#ffffff' : '#19384e'" [arrowDirection]="bonus.arrowDirection ?? 'right'">
-                        </app-cell-symbol>
+                  @if (cell.dieValue === 6) {
+                    <circle cx="27" cy="50" r="8.5" />
+                    <circle cx="73" cy="50" r="8.5" />
+                  }
 
-                    </div>
-                    }
+                  @if (cell.dieValue % 2 === 1) {
+                    <circle cx="50" cy="50" r="8.5" />
+                  }
+                </svg>
+              }
 
-                    <!-- Board cells -->
-                    @for (cell of boardCells; track cell.key) {
-                    <div class="board-cell" [style.grid-row]="cell.row" [style.grid-column]="cell.column + 1"
-                        [class.selected]="selectedCells.has(cell.key)"
-                        [class.crossed]="crossedCells.has(cell.key) || cell.symbol === 'cross'"
-                        [class.scribbled]="scribbledBombs.has(cell.key)" [class.scribble-pending]="scribbledBombs.has(cell.key) 
-                            && !scoredScribbledBombs.has(cell.key)
-                            && isEndOfTurn" [class.locked]="cell.symbol === 'lock' 
-                            && cell.color 
-                            && !isLockUnlocked(cell.color)" (click)="handleBoardTap(cell.key)">
+              @if (isCellCrossed(cell)) {
+                <span class="cross-overlay">×</span>
+              }
 
-                        @if (cell.value > 0) {
-                        <svg class="die-face" viewBox="0 0 100 100">
-
-                            @if (cell.value >= 2) {
-                            <circle cx="27" cy="27" r="8.5" />
-                            <circle cx="73" cy="73" r="8.5" />
-                            }
-
-                            @if (cell.value >= 4) {
-                            <circle cx="73" cy="27" r="8.5" />
-                            <circle cx="27" cy="73" r="8.5" />
-                            }
-
-                            @if (cell.value === 6) {
-                            <circle cx="27" cy="50" r="8.5" />
-                            <circle cx="73" cy="50" r="8.5" />
-                            }
-
-                            @if (cell.value % 2 === 1) {
-                            <circle cx="50" cy="50" r="8.5" />
-                            }
-
-                        </svg>
-                        }
-
-                        @if (crossedCells.has(cell.key) || cell.symbol === 'cross') {
-                        <span class="cross-overlay">×</span>
-                        }
-
-                        @if (scribbledBombs.has(cell.key)) {
-                        <svg class="scribble-overlay" viewBox="0 0 100 100">
-                            <path d="M 18 34
+              @if (selectedBombScribbles.has(cell.key) || scoredScribbledBombs.has(cell.key)) {
+                <svg class="scribble-overlay" viewBox="0 0 100 100">
+                  <path
+                    d="M 18 34
                             C 44 2 96 16 77 40
                             S 9 65 21 79
                             S 96 65 82 32
                             S 11 14 19 44
                             S 85 91 81 63
                             S 12 38 27 22
-                            S 90 43 63 77" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"
-                                stroke-linejoin="round" />
-                        </svg>
-                        }
-
-                        @if (cell.symbol && cell.symbol !== 'cross') {
-                        <span class="cell-symbol">
-                            <app-cell-symbol [type]="cell.symbol" [gemType]="cell.gem ?? null"
-                                [symbolColor]="cell.color ?? null"
-                                [isUnlocked]="cell.symbol === 'lock' && !!cell.color && isLockUnlocked(cell.color)"></app-cell-symbol>
-                        </span>
-                        }
-
-                    </div>
-                    }
-
-                    <!-- Column bonuses -->
-                    @for (column of bonusColumns; track column) {
-                    <div class="column-bonus" [style.grid-row]="gridRowCount" [style.grid-column]="column + 1">
-
-                        <app-cell-symbol type="column-arrow" [points]="columnBonuses[column]"
-                            [color]="completedColumns.includes(column) ? '#24618a' : '#9abfd9'"
-                            [textColor]="completedColumns.includes(column) ? '#ffffff' : '#19384e'">
-                        </app-cell-symbol>
-
-                    </div>
-                    }
-
-                </div>
-            </main>
-
-        </section>
-
-        <!-- Right column -->
-        <aside class="game-sidebar">
-
-            <!-- Current player -->
-            <div class="current-player">
-                <span>Current player</span>
-                <strong>{{ currentPlayerName }}</strong>
-            </div>
-
-            <!-- Current score -->
-            <div class="score-panel" [style.--score-item-count]="scoreItemCount">
-                <h2>Current score</h2>
-
-                <!-- score breakdown -->
-                <div class="score-list">
-                    <div class="score-list">
-                        <ng-container *ngTemplateOutlet="scoreBreakdown"></ng-container>
-                    </div>
-                </div>
-
-                <hr>
-
-                <!-- Total score -->
-                <div class="score-total">
-                    <span>Total</span>
-                    <strong>{{ totalScore }}</strong>
-                </div>
-            </div>
-
-            <button type="button" class="undo-button" [disabled]="!canUndo" (click)="undoLastAction()">
-
-                <svg width="22" height="22" preserveAspectRatio="none" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                    aria-hidden="true">
-                    <path d="M9 14 4 9l5-5" />
-                    <path d="M4 9h10a6 6 0 0 1 0 12h-2" />
+                            S 90 43 63 77"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="4.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
                 </svg>
+              }
 
-                Undo
-            </button>
+              @if (cell.symbol && cell.symbol !== 'cross') {
+                <span class="cell-symbol" [style.opacity]="cell.dieValue === undefined ? 0.8 : 0.3">
+                  <app-cell-symbol
+                    [type]="cell.symbol"
+                    [symbolColor]="cell.color ?? null"
+                    [isUnlocked]="cell.symbol === 'lock' && isLockUnlocked(cell.color)"
+                  ></app-cell-symbol>
+                </span>
+              }
+            </div>
+          }
 
-            <!-- Turn action -->
-            <button class="finish-turn-button" [class.bomb-check-button]="isEndOfTurn" [disabled]="isTurnActionBlocked"
-                (click)="handleTurnAction()">
-                {{ isEndOfTurn ? 'Bombs checked' : 'Finish turn' }}
-            </button>
+          <!-- square outline if square scoring -->
+          @for (square of squareScoring; track $index) {
+            <div
+              class="square-outline"
+              [style.grid-row-start]="square.startRow"
+              [style.grid-column-start]="square.startColumn + 1"
+              [style.grid-row-end]="'span ' + square.rowCount"
+              [style.grid-column-end]="'span ' + square.columnCount"
+            >
+          </div>
+          }
 
-        </aside>
+          <!-- Column scores -->
+          @for (column of columnScoring; track column) {
+            <div
+              class="column-score"
+              [style.grid-column]="column.column + 1"
+              [style.grid-row]="column.arrowPositionRow"
+            >
+              <app-cell-symbol
+                type="column-arrow"
+                [points]="column.points"
+                [color]="completedColumns.includes(column) ? '#24618a' : '#9abfd9'"
+                [textColor]="completedColumns.includes(column) ? '#ffffff' : '#19384e'"
+                [arrowDirection]="column.arrowDirection"
+              >
+              </app-cell-symbol>
+            </div>
+          }
+        </div>
+      </main>
+    </section>
 
-    </div>
+    <!-- Right column -->
+    <aside class="game-sidebar">
+      <!-- Current player -->
+      <div class="current-player">
+        <span>Current player</span>
+        <strong>{{ currentPlayerName }}</strong>
+      </div>
+
+      <!-- Current score -->
+      <div class="score-panel" [style.--score-item-count]="scoreItemCount">
+        <h2>Current score</h2>
+
+        <!-- score breakdown -->
+        <div class="score-list">
+          <ng-container *ngTemplateOutlet="scoreBreakdown"></ng-container>
+        </div>
+
+        <hr />
+
+        <!-- Total score -->
+        <div class="score-total">
+          <span>Total</span>
+          <strong>{{ totalScore }}</strong>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="undo-button"
+        [disabled]="isUndoActionBlocked"
+        (click)="onUndoButtonClick()"
+      >
+        <svg
+          width="22"
+          height="22"
+          preserveAspectRatio="none"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10a6 6 0 0 1 0 12h-2" />
+        </svg>
+
+        Undo
+      </button>
+
+      <!-- Turn action -->
+      <button
+        class="finish-turn-button"
+        [class.bomb-check-button]="isEndOfTurn"
+        [disabled]="isTurnActionBlocked"
+        (click)="onTurnButtonClick()"
+      >
+        {{ isEndOfTurn ? 'Finish turn' : 'Lock in dice' }}
+      </button>
+    </aside>
+  </div>
 </div>
 
 <!-- Empty turn confirmation -->
 @if (showEmptyTurnConfirmation) {
-<div class="popup-overlay">
-    <div class="empty-turn-popup" role="dialog" aria-modal="true" aria-labelledby="empty-turn-title">
+  <div class="popup-overlay">
+    <div
+      class="empty-turn-popup"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="empty-turn-title"
+    >
+      <h2 id="empty-turn-title">Finish turn?</h2>
 
-        <h2 id="empty-turn-title">Finish turn?</h2>
+      <p>No dice have been placed this turn. Are you sure you want to finish your turn?</p>
 
-        <p>
-            No dice have been placed this turn.
-            Are you sure you want to finish your turn?
-        </p>
+      <div class="empty-turn-actions">
+        <button type="button" class="cancel-button" (click)="onCancelEmptyTurn()">Cancel</button>
 
-        <div class="empty-turn-actions">
-            <button type="button" class="cancel-button" (click)="cancelEmptyTurn()">
-                Cancel
-            </button>
-
-            <button type="button" class="confirm-button" (click)="confirmEmptyTurn()">
-                Finish turn
-            </button>
-        </div>
-
+        <button type="button" class="confirm-button" (click)="onConfirmEmptyTurn()">
+          Finish turn
+        </button>
+      </div>
     </div>
-</div>
+  </div>
+}
+
+<!-- end of turn actions popup -->
+@if (showEndOfTurnPopup) {
+  <div class="popup-overlay">
+    <div
+      class="end-of-turn-popup"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="end-of-turn-title"
+    >
+      <h2 id="end-of-turn-title">Flag scoring</h2>
+
+      <p>were you first to flag or runner up? choose in which position you reached the flag</p>
+      @for (flag of newlyCrossedFlags; track flag.key) {
+        <fieldset class="flag-position-group">
+          <legend>{{ flag.color }} flag</legend>
+
+          <div class="flag-position-selection">
+            <app-cell-symbol type="flag" [symbolColor]="flag.color"></app-cell-symbol>
+
+            <div class="flag-position-options">
+              @for (position of availableFlagPositions; track position) {
+                <label class="flag-position-option">
+                  <input
+                    type="radio"
+                    [name]="'flag-position-' + flag.key"
+                    [attr.name]="'flag-position-' + flag.key"
+                    [value]="position"
+                    [(ngModel)]="pendingFlagPositionsByColor[flag.color]"
+                  />
+                  {{ flagPositionLabels[position] }}
+                </label>
+              }
+            </div>
+          </div>
+        </fieldset>
+      }
+      <div class="empty-turn-actions">
+        <button type="button" class="cancel-button" (click)="onCancelEndOfTurnPopup()">
+          Cancel
+        </button>
+
+        <button type="button" class="confirm-button" (click)="onConfirmEndOfTurnPopup()">
+          confirm
+        </button>
+      </div>
+    </div>
+  </div>
 }
 
 <!-- Game over popup -->
 @if (gameFinished) {
-<div class="popup-overlay">
+  <div class="popup-overlay">
     <div class="game-over-popup">
-
-        <h2>Game finished!</h2>
-        <div class="game-over-content">
-
-            <!-- Left column: score breakdown -->
-            <div class="game-over-score">
-
-                <h3>Score breakdown</h3>
-                <ng-container *ngTemplateOutlet="scoreBreakdown"></ng-container>
-                <div class="score-total">
-                    <span>Total</span>
-                    <strong>{{ totalScore }}</strong>
-                </div>
-
-            </div>
-
-            <!-- Right column: restart options -->
-            <div class="game-over-actions">
-
-                <button type="button" class="undo-button" [disabled]="!canUndo" (click)="undoLastAction()">
-
-                    <svg width="23" height="20" viewBox="0 0 24 24" preserveAspectRatio="none" fill="none"
-                        stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <path d="M9 14 4 9l5-5" />
-                        <path d="M4 9h10a6 6 0 0 1 0 12h-2" />
-                    </svg>
-
-                    Back to current level sheet
-                </button>
-
-                <h3>Play again</h3>
-
-                <button class="restart-button" (click)="restartLevel()">
-                    Restart with same starting player
-                </button>
-
-                <hr>
-
-                <label for="startingPlayer">
-                    Choose a different starting player
-                </label>
-
-                <select id="startingPlayer" [(ngModel)]="restartStartingPlayerIndex">
-                    @for (player of playerNames; track $index) {
-                    <option [ngValue]="$index">{{ player }}</option>
-                    }
-                </select>
-
-                <button class="restart-button" (click)="restartLevel(restartStartingPlayerIndex)">
-                    Restart with selected player
-                </button>
-
-                <button class="back-button" routerLink="/">
-                    Back to level selection
-                </button>
-
-            </div>
-
+      <h2>Game finished!</h2>
+      <div class="game-over-content">
+        <!-- Left column: score breakdown -->
+        <div class="game-over-score">
+          <h3>Score breakdown</h3>
+          <ng-container *ngTemplateOutlet="scoreBreakdown"></ng-container>
+          <div class="score-total">
+            <span>Total</span>
+            <strong>{{ totalScore }}</strong>
+          </div>
         </div>
 
+        <!-- Right column: restart options -->
+        <div class="game-over-actions">
+          <button
+            type="button"
+            class="undo-button"
+            [disabled]="isUndoActionBlocked"
+            (click)="onUndoButtonClick()"
+          >
+            <svg
+              width="23"
+              height="20"
+              viewBox="0 0 24 24"
+              preserveAspectRatio="none"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10a6 6 0 0 1 0 12h-2" />
+            </svg>
+
+            Back to current level sheet
+          </button>
+
+          <h3>Play again</h3>
+
+          <button class="restart-button" (click)="onRestartLevelClick()">
+            Restart with same starting player
+          </button>
+
+          <hr />
+
+          <label for="startingPlayer"> Choose a different starting player </label>
+
+          <select id="startingPlayer" [(ngModel)]="restartStartingPlayerIndex">
+            @for (player of playerNames; track $index) {
+              <option [ngValue]="$index">{{ player }}</option>
+            }
+          </select>
+
+          <button class="restart-button" (click)="onRestartLevelClick(restartStartingPlayerIndex)">
+            Restart with selected player
+          </button>
+
+          <button class="back-button" routerLink="/">Back to level selection</button>
+        </div>
+      </div>
     </div>
-</div>
+  </div>
 }
 
 <!-- Shared score breakdown -->
 <ng-template #scoreBreakdown>
-    <!-- Gems score -->
-    @for (type of gemTypes; track type) {
+  <!-- Gems score -->
+  @for (color of gemColors; track color) {
     <div class="score-item">
-        <span class="score-description">
-            <app-cell-symbol type="gem" [gemType]="type">
-            </app-cell-symbol>
-            <span>{{ gemCountByType(type) }} × {{ type }}</span>
-        </span>
-        <strong>{{ gemScoreByType(type) }}</strong>
+      <span class="score-description">
+        <app-cell-symbol type="gem" [symbolColor]="color"> </app-cell-symbol>
+        <span>{{ gemCountByColor(color) }} × {{ gemScoring[color] }}</span>
+      </span>
+      <strong>{{ gemScoreByColor(color) }}</strong>
     </div>
-    }
+  }
 
-    @if (hasBombs) {
+  @if (hasBombs) {
     <div class="score-item">
-        <span class="score-description">
-            <app-cell-symbol type="bomb"></app-cell-symbol>
-            <span>{{ scribbledBombCount }} × −2</span>
-        </span>
-        <strong>{{ scribbledBombScore }}</strong>
+      <span class="score-description">
+        <app-cell-symbol type="bomb"></app-cell-symbol>
+        <span>{{ scoredScribbledBombs.size }} × {{ bombPoints }}</span>
+      </span>
+      <strong>{{ totalBombScore }}</strong>
     </div>
-    }
+  }
 
-    <!-- Puzzlepiece score -->
-    @for (set of puzzleSets; track set.color) {
+  @if (hasPoop) {
     <div class="score-item">
-        <span class="score-description">
-            <app-cell-symbol type="puzzle" class="puzzle-set" [symbolColor]="set.color"
-                [puzzleAmount]="set.amount"></app-cell-symbol>
-            <span>{{ puzzleCountByColor(set.color) }} / {{ set.amount }}</span>
-        </span>
-        <strong>{{ puzzleScoreBySet(set) }}</strong>
+      <span class="score-description">
+        <app-cell-symbol type="poop"></app-cell-symbol>
+        <span>{{ scoredPoop.length }} × {{ poopPoints }}</span>
+      </span>
+      <strong>{{ totalPoopScore }}</strong>
     </div>
-    }
+  }
 
-    @if (hasRowBonuses) {
+  <!-- Puzzlepiece score -->
+  @for (set of puzzleSetScoring; track set.color) {
     <div class="score-item">
-        <span class="score-description">
-            <app-cell-symbol type="row-arrow" color="#24618a">
-            </app-cell-symbol>
-            <span class="bonus-calculation">
-                @for (term of rowBonusCalculation.split(' + '); track $index) {
-                <span class="bonus-term">
-                    @if (!$first) { + }
-                    {{ term }}
-                </span>
-                }
+      <span class="score-description">
+        <app-cell-symbol
+          type="puzzle"
+          class="puzzle-set"
+          [symbolColor]="set.color"
+          [puzzleAmount]="set.amount"
+        ></app-cell-symbol>
+        <span>{{ scoredPuzzleCellCountByColor(set.color) }} / {{ set.amount }}</span>
+      </span>
+      <strong>{{ puzzleSetScoreByColor(set.color) }}</strong>
+    </div>
+  }
+
+  <!-- flags score -->
+  @for (color of flagColors; track color) {
+    <div class="score-item">
+      <span class="score-description">
+        <app-cell-symbol type="flag" [symbolColor]="color"> </app-cell-symbol>
+        <span>position: {{ flagPositionsByColor[color] ?? '-' }}</span>
+      </span>
+      <strong>{{ flagScoreByColor(color) }}</strong>
+    </div>
+  }
+
+  @if (squareScoring.length > 0) {
+    <div class="score-item">
+      <span class="score-description">
+        <app-cell-symbol type="square"> </app-cell-symbol>
+        <span class="score-calculation">
+          @for (term of squareScoreCalculation; track $index) {
+            <span class="score-term">
+              @if (!$first) {
+                +
+              }
+              {{ term }}
             </span>
+          }
         </span>
-        <strong>{{ rowBonus }}</strong>
+      </span>
+      <strong>{{ totalSquareScore }}</strong>
     </div>
-    }
+  }
 
-    @if (hasColumnBonuses) {
+  @if (rowScoring.length > 0) {
     <div class="score-item">
-        <span class="score-description">
-            <app-cell-symbol type="column-arrow" color="#24618a">
-            </app-cell-symbol>
-            <span class="bonus-calculation">
-                @for (term of columnBonusCalculation.split(' + '); track $index) {
-                <span class="bonus-term">
-                    @if (!$first) { + }
-                    {{ term }}
-                </span>
-                }
+      <span class="score-description">
+        <app-cell-symbol type="row-arrow" color="#24618a"> </app-cell-symbol>
+        <span class="score-calculation">
+          @for (term of rowScoreCalculation; track $index) {
+            <span class="score-term">
+              @if (!$first) {
+                +
+              }
+              {{ term }}
             </span>
+          }
         </span>
-        <strong>{{ columnBonus }}</strong>
+      </span>
+      <strong>{{ totalRowScore }}</strong>
     </div>
-    }
+  }
+
+  @if (columnScoring.length > 0) {
+    <div class="score-item">
+      <span class="score-description">
+        <app-cell-symbol type="column-arrow" color="#24618a"> </app-cell-symbol>
+        <span class="score-calculation">
+          @for (term of columnScoreCalculation; track $index) {
+            <span class="score-term">
+              @if (!$first) {
+                +
+              }
+              {{ term }}
+            </span>
+          }
+        </span>
+      </span>
+      <strong>{{ totalColumnScore }}</strong>
+    </div>
+  }
 </ng-template>

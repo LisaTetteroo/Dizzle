@@ -1,5 +1,6 @@
 
 <header class="app-header">
+<div class="game-header">
   <svg class="app-icon" viewBox="0 0 48 48">
     <rect x="2" y="2" width="44" height="44"
           rx="10" fill="#24618a"/>
@@ -12,6 +13,18 @@
   </svg>
 
   <h1>Dizzle</h1>
+
+  @if (activeLevelId()) {
+    <h2>Level {{ activeLevelId() }}</h2>
+  }
+</div>
+<div>
+@if (activeLevelId()) {
+    <button routerLink="/" class="level-selection-button">← Back to levels</button>
+  }
+  </div>
 </header>
+
+
 
 <router-outlet></router-outlet>

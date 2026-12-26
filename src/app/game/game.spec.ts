@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Game } from './game';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { describe, beforeEach, it, expect, vi, afterEach, test, assert } from 'vitest';
+import { LEVEL_CONFIGS } from '../levels/level-registry';
+import type { LevelConfig } from '../models/board.model';
 
 describe('Game', () => {
   let component: Game;
@@ -77,7 +79,7 @@ describe('Game', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const cell = compiled.querySelector<HTMLElement>('.board-cell');
-      component.crossedCells.add('1-3');
+      component.scoredCrossedCells.add('1-3');
 
       // Act
       cell!.click();
@@ -91,10 +93,9 @@ describe('Game', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const index = component.boardCells.findIndex(cell => cell.key === '3-2');
-      component.scribbledBombs.add('3-2');
+      component.scoredScribbledBombs.add('3-2');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const cell = allCells.item(index);
-
 
       // Act
       cell!.click();
@@ -107,7 +108,8 @@ describe('Game', () => {
     /*===============
       Turn management
     =================*/
-    it('should cross selected cells and enter bomb check mode when finishing a turn', () => {
+
+    it('should cross selected cells and enter the end-of-turn phase', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
@@ -119,7 +121,7 @@ describe('Game', () => {
 
       // Assert
       expect(component.selectedCells.size).toBe(0);
-      expect(component.crossedCells).toContain('1-3');
+      expect(component.newlyCrossedCells).toContain('1-3');
       expect(component.isEndOfTurn).toBe(true);
     });
 
@@ -137,7 +139,7 @@ describe('Game', () => {
       expect(component.showEmptyTurnConfirmation).toBe(true);
     });
 
-    it('should close popup and not enter bombcheckingmode when cancel is clicked', () => {
+    it('should close the popup and remain in the main phase when cancelled', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
@@ -156,7 +158,7 @@ describe('Game', () => {
       expect(component.showEmptyTurnConfirmation).toBe(false);
     });
 
-    it('should close popup and enter bombcheckingmode when confirmed', () => {
+    it('should close the popup and enter the end-of-turn phase when confirmed', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
@@ -173,11 +175,11 @@ describe('Game', () => {
       // Assert
       expect(component.isEndOfTurn).toBe(true);
       expect(component.showEmptyTurnConfirmation).toBe(false);
-      expect(component.crossedCells.size).toBe(0);
+      expect(component.newlyCrossedCells.size).toBe(0);
+      expect(component.scoredCrossedCells.size).toBe(0);
     });
 
-
-    it('should scribble bomb cell when clicked in bomb checking mode', () => {
+    it('should scribble a bomb cell when clicked during the end-of-turn phase', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const index = component.boardCells.findIndex(cell => cell.key === '3-2');
@@ -192,7 +194,7 @@ describe('Game', () => {
       // Assert
       expect(component.isEndOfTurn).toBe(true);
       expect(component.scoredScribbledBombs.size).toBe(0);
-      expect(component.scribbledBombs).toContain('3-2');
+      expect(component.selectedBombScribbles).toContain('3-2');
     });
 
     it('should unmark an unconfirmed bomb when clicked again', () => {
@@ -202,7 +204,7 @@ describe('Game', () => {
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const bombCell = allCells.item(index);
       component.isEndOfTurn = true;
-      component.scribbledBombs.add('3-2');
+      component.selectedBombScribbles.add('3-2');
 
       // Act
       bombCell!.click();
@@ -211,7 +213,7 @@ describe('Game', () => {
       // Assert
       expect(component.isEndOfTurn).toBe(true);
       expect(component.scoredScribbledBombs.size).toBe(0);
-      expect(component.scribbledBombs.size).toBe(0);
+      expect(component.selectedBombScribbles.size).toBe(0);
     });
 
     it('should prevent unmarking a confirmed bomb when clicked', () => {
@@ -222,7 +224,6 @@ describe('Game', () => {
       const bombCell = allCells.item(index);
       component.isEndOfTurn = true;
       component.scoredScribbledBombs.add('3-2');
-      component.scribbledBombs.add('3-2');
 
       // Act
       bombCell!.click();
@@ -231,7 +232,7 @@ describe('Game', () => {
       // Assert
       expect(component.isEndOfTurn).toBe(true);
       expect(component.scoredScribbledBombs).toContain('3-2');
-      expect(component.scribbledBombs).toContain('3-2');
+      expect(component.selectedBombScribbles.size).toBe(0);
     });
 
     it('should prevent marking a cell without a bomb when clicked', () => {
@@ -248,18 +249,18 @@ describe('Game', () => {
 
       // Assert
       expect(component.isEndOfTurn).toBe(true);
-      expect(component.scribbledBombs.size).toBe(0);
+      expect(component.selectedBombScribbles.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.selectedCells.size).toBe(0);
     });
 
-    it('should confirm scores and advance to the next player after bomb check', () => {
+    it('should commit scores and advance to the next player after the end-of-turn phase', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
       component.isEndOfTurn = true;
-      component.scribbledBombs.add('3-2');
-      component.crossedCells.add('1-3');
+      component.selectedBombScribbles.add('3-2');
+      component.newlyCrossedCells.add('1-3');
 
       // Act
       finishTurnButton!.click();
@@ -267,11 +268,14 @@ describe('Game', () => {
 
       // Assert
       expect(component.isEndOfTurn).toBe(false);
-      expect(component.scribbledBombs).toContain('3-2');
-      expect(component.crossedCells).toContain('1-3');
+
+      // Pending state is cleared after committing the score.
+      expect(component.selectedBombScribbles.size).toBe(0);
+      expect(component.newlyCrossedCells.size).toBe(0);
+
       expect(component.scoredCrossedCells).toContain('1-3');
       expect(component.scoredScribbledBombs).toContain('3-2');
-      expect(component.scribbledBombScore).toBe(-2);
+      expect(component.totalBombScore).toBe(-2);
       expect(component.currentPlayerIndex).toBe(1);
       expect(component.currentRound).toBe(1);
     });
@@ -294,15 +298,16 @@ describe('Game', () => {
       expect(component.currentRound).toBe(2);
     });
 
-
-    it('should skip bomb check when no bombs are available', () => {
+    it('should skip the end-of-turn phase when no bombs are available', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
       const allBombCells = component.boardCells.filter(cell => cell.symbol === 'bomb');
 
-      allBombCells.forEach(cell => component.crossedCells.add(cell.key));
+      // All bombs have already been crossed in previous turns.
+      allBombCells.forEach(cell => component.scoredCrossedCells.add(cell.key));
       component.selectedCells.add('1-3');
+
       expect(component.hasAvailableBombs).toBe(false);
 
       // Act
@@ -311,9 +316,9 @@ describe('Game', () => {
 
       // Assert
       expect(component.selectedCells.size).toBe(0);
-      expect(component.crossedCells).toContain('1-3');
+      expect(component.newlyCrossedCells.size).toBe(0);
       expect(component.scoredCrossedCells).toContain('1-3');
-      expect(component.scribbledBombs.size).toBe(0);
+      expect(component.selectedBombScribbles.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.isEndOfTurn).toBe(false);
       expect(component.currentPlayerIndex).toBe(1);
@@ -336,7 +341,7 @@ describe('Game', () => {
       // Assert
       expect(component.isEndOfTurn).toBe(true);
       expect(component.currentPlayerIndex).toBe(0);
-      expect(component.isTurnActionLocked()).toBe(true)
+      expect(component.isButtonLockoutActive()).toBe(true);
     });
 
     it('should release the turn action lock after 1000 ms', () => {
@@ -344,30 +349,33 @@ describe('Game', () => {
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
       component.selectedCells.add('1-3');
-      vi.useFakeTimers()
+      vi.useFakeTimers();
+
       finishTurnButton!.click();
       fixture.detectChanges();
 
       expect(component.isEndOfTurn).toBe(true);
       expect(component.currentPlayerIndex).toBe(0);
-      expect(component.isTurnActionLocked()).toBe(true)
+      expect(component.isButtonLockoutActive()).toBe(true);
 
-      vi.advanceTimersByTime(999)
+      vi.advanceTimersByTime(999);
 
       expect(component.isEndOfTurn).toBe(true);
       expect(component.currentPlayerIndex).toBe(0);
-      expect(component.isTurnActionLocked()).toBe(true)
+      expect(component.isButtonLockoutActive()).toBe(true);
 
       // Act
       vi.advanceTimersByTime(1);
 
       // Assert
-      expect(component.isTurnActionLocked()).toBe(false);
+      expect(component.isButtonLockoutActive()).toBe(false);
     });
+
 
     /*===============
     Scoring logic
     =================*/
+
     it('should only score confirmed crossed gems', () => {
       // Arrange
       const threeGemCells = component.boardCells
@@ -375,252 +383,276 @@ describe('Game', () => {
         .slice(0, 3);
 
       threeGemCells.slice(0, 2).forEach(cell => {
-        component.crossedCells.add(cell.key);
         component.scoredCrossedCells.add(cell.key);
       });
 
       component.selectedCells.add(threeGemCells[2].key);
 
-      //Assert
-      expect(component.gemCount).toBe(2);
-      expect(component.gemScore).toBe(6);
-    })
+      // Assert
+      expect(component.scoredGems.length).toBe(2);
+      expect(component.totalGemScore).toBe(6);
+    });
 
-    it('should correctly score mixed gem types', () => {
+    it('should correctly score mixed gem colors', () => {
       // Arrange
       const gemCells = component.boardCells
         .filter(cell => cell.symbol === 'gem')
         .slice(0, 4);
 
-      gemCells[0].gem = 1;
-      gemCells[1].gem = 2;
-      gemCells[2].gem = 3;
-      gemCells[3].gem = 3;
+      // Configure gems worth 1, 2 and 3 points.
+      gemCells[0].color = 'purple';
+      gemCells[1].color = 'green';
+      gemCells[2].color = 'blue';
 
       gemCells.slice(0, 3).forEach(cell => {
-        component.crossedCells.add(cell.key);
         component.scoredCrossedCells.add(cell.key);
       });
 
       component.selectedCells.add(gemCells[3].key);
 
       // Assert
-      expect(component.gemCount).toBe(3);
-      expect(component.gemScore).toBe(6);
+      expect(component.scoredGems.length).toBe(3);
+      expect(component.totalGemScore).toBe(6);
     });
 
     it('should only score confirmed scribbled bombs', () => {
       // Arrange
-      const threeBombCells = component.boardCells.filter(cell => cell.symbol === 'bomb').slice(0, 3);
-      threeBombCells.slice(0, 2).forEach(cell => component.scoredScribbledBombs.add(cell.key));
+      const threeBombCells = component.boardCells
+        .filter(cell => cell.symbol === 'bomb')
+        .slice(0, 3);
 
-      threeBombCells.forEach(cell => component.scribbledBombs.add(cell.key));
+      threeBombCells.slice(0, 2).forEach(cell => {
+        component.scoredScribbledBombs.add(cell.key);
+      });
+
+      // The third bomb is pending and must not contribute to the score.
+      component.selectedBombScribbles.add(threeBombCells[2].key);
 
       // Assert
-      expect(component.scribbledBombCount).toBe(2);
-      expect(component.scribbledBombScore).toBe(-4);
+      expect(component.scoredScribbledBombs.size).toBe(2);
+      expect(component.totalBombScore).toBe(-4);
     });
 
-    it('should only score a completed puzzle pair', () => {
+    it('should only score a completed puzzle set', () => {
       // Arrange
-      const allPuzzleCells = component.boardCells.filter(cell => cell.symbol === 'puzzle')
-      component.crossedCells.add(allPuzzleCells[0].key);
+      const allPuzzleCells = component.boardCells
+        .filter(cell => cell.symbol === 'puzzle');
+
       component.scoredCrossedCells.add(allPuzzleCells[0].key);
 
       // Assert
       expect(component.completedPuzzleSets.length).toBe(0);
-      expect(component.puzzleScore).toBe(0);
+      expect(component.totalPuzzleSetScore).toBe(0);
 
       // Arrange 2
       component.selectedCells.add(allPuzzleCells[1].key);
 
       // Assert 2
       expect(component.completedPuzzleSets.length).toBe(0);
-      expect(component.puzzleScore).toBe(0);
+      expect(component.totalPuzzleSetScore).toBe(0);
 
       // Arrange 3
-      component.crossedCells.add(allPuzzleCells[1].key);
       component.scoredCrossedCells.add(allPuzzleCells[1].key);
       component.selectedCells.clear();
 
       // Assert 3
       expect(component.completedPuzzleSets.length).toBe(1);
-      expect(component.puzzleScore).toBe(10);
+      expect(component.totalPuzzleSetScore).toBe(10);
     });
 
-    it('should only award bonuses for completed rows', () => {
+    it('should only award points for completed rows', () => {
       // Arrange
       const row2 = component.boardCells.filter(cell => cell.row === 2);
+
       row2.slice(0, -1).forEach(cell => {
         component.scoredCrossedCells.add(cell.key);
-        component.crossedCells.add(cell.key);
       });
 
       // Assert
       expect(component.completedRows).toEqual([]);
-      expect(component.rowBonus).toBe(0);
+      expect(component.totalRowScore).toBe(0);
 
-      // Arrange 1
+      // Arrange 2
       const lastCell = row2.at(-1);
       component.scoredCrossedCells.add(lastCell!.key);
-      component.crossedCells.add(lastCell!.key);
 
       // Assert 2
-      expect(component.completedRows.map(bonus => bonus.row)).toEqual([2]);
-      expect(component.rowBonus).toBe(10);
-      expect(component.rowBonusCalculation).toBe('1 × 10');
+      expect(component.completedRows.map(row => row.row)).toEqual([2]);
+      expect(component.totalRowScore).toBe(10);
+      expect(component.rowScoreCalculation).toEqual(['1 × 10']);
 
       // Arrange 3
-      const row4 = component.boardCells.filter(cell => cell.row === 4 && cell.symbol !== 'cross');
+      const row4 = component.boardCells
+        .filter(cell => cell.row === 4 && cell.symbol !== 'cross');
+
       row4.forEach(cell => {
         component.scoredCrossedCells.add(cell.key);
-        component.crossedCells.add(cell.key);
       });
 
       // Assert 3
-      expect(component.completedRows.map(bonus => bonus.row)).toEqual([2, 4]);
-      expect(component.rowBonus).toBe(20);
-      expect(component.rowBonusCalculation).toBe('2 × 10');
+      expect(component.completedRows.map(row => row.row)).toEqual([2, 4]);
+      expect(component.totalRowScore).toBe(20);
+      expect(component.rowScoreCalculation).toEqual(['2 × 10']);
     });
 
-    it('should correctly award and combine column bonuses', () => {
-      //  Arrange
+    it('should correctly award and combine column scores', () => {
+      // Arrange
       const column3 = component.boardCells.filter(cell => cell.column === 3);
+
       column3.slice(0, -1).forEach(cell => {
         component.scoredCrossedCells.add(cell.key);
-        component.crossedCells.add(cell.key);
       });
 
       // Assert
       expect(component.completedColumns).toEqual([]);
-      expect(component.columnBonus).toBe(0);
-      expect(component.columnBonusCalculation).toBe('0');
+      expect(component.totalColumnScore).toBe(0);
+      expect(component.columnScoreCalculation).toEqual([]);
 
       // Arrange 2
       const lastCell = column3.at(-1);
       component.scoredCrossedCells.add(lastCell!.key);
-      component.crossedCells.add(lastCell!.key);
 
       // Assert 2
-      expect(component.completedColumns).toEqual([3]);
-      expect(component.columnBonus).toBe(5);
-      expect(component.columnBonusCalculation).toBe('1 × 5');
+      expect(component.completedColumns.map(column => column.column)).toEqual([3]);
+      expect(component.totalColumnScore).toBe(5);
+      expect(component.columnScoreCalculation).toEqual(['1 × 5']);
 
       // Arrange 3
       const column4 = component.boardCells.filter(cell => cell.column === 4);
+
       column4.forEach(cell => {
         component.scoredCrossedCells.add(cell.key);
-        component.crossedCells.add(cell.key);
       });
 
       // Assert 3
-      expect(component.completedColumns).toEqual([3, 4]);
-      expect(component.columnBonus).toBe(15);
-      expect(component.columnBonusCalculation).toBe('1 × 10 + 1 × 5');
+      expect(component.completedColumns.map(column => column.column)).toEqual([3, 4]);
+      expect(component.totalColumnScore).toBe(15);
+      expect(component.columnScoreCalculation).toEqual(['1 × 10', '1 × 5']);
 
       // Arrange 4
-      const column5 = component.boardCells.filter(cell => cell.column === 5 && cell.symbol !== 'cross');
+      const column5 = component.boardCells
+        .filter(cell => cell.column === 5 && cell.symbol !== 'cross');
+
       column5.forEach(cell => {
         component.scoredCrossedCells.add(cell.key);
-        component.crossedCells.add(cell.key);
       });
 
-      //Assert 4
-      expect(component.completedColumns).toEqual([3, 4, 5]);
-      expect(component.columnBonus).toBe(20);
-      expect(component.columnBonusCalculation).toBe('1 × 10 + 2 × 5');
+      // Assert 4
+      expect(component.completedColumns.map(column => column.column)).toEqual([3, 4, 5]);
+      expect(component.totalColumnScore).toBe(20);
+      expect(component.columnScoreCalculation).toEqual(['1 × 10', '2 × 5']);
     });
 
-    it('should correctly combine all scoring mechanisms', () => {
+    it('should correctly combine all Level 1 scoring mechanisms', () => {
       // Arrange
-      const row4 = component.boardCells.filter(cell => cell.row === 4 && cell.symbol !== 'cross');
+      const row4 = component.boardCells
+        .filter(cell => cell.row === 4 && cell.symbol !== 'cross');
+
       row4.forEach(cell => {
         component.scoredCrossedCells.add(cell.key);
-        component.crossedCells.add(cell.key);
       });
 
-      const column5 = component.boardCells.filter(cell => cell.column === 5 && cell.symbol !== 'cross');
+      const column5 = component.boardCells
+        .filter(cell => cell.column === 5 && cell.symbol !== 'cross');
+
       column5.forEach(cell => {
         component.scoredCrossedCells.add(cell.key);
-        component.crossedCells.add(cell.key);
       });
 
       const allGemCells = component.boardCells
-        .filter(cell => cell.symbol === 'gem')
-      component.scoredCrossedCells.add(allGemCells[0].key);
-      component.crossedCells.add(allGemCells[0].key);
+        .filter(cell => cell.symbol === 'gem');
 
-      const allBombCells = component.boardCells.filter(cell => cell.symbol === 'bomb');
-      component.scribbledBombs.add(allBombCells[0].key);
+      component.scoredCrossedCells.add(allGemCells[0].key);
+
+      const allBombCells = component.boardCells
+        .filter(cell => cell.symbol === 'bomb');
+
       component.scoredScribbledBombs.add(allBombCells[0].key);
 
-      component.boardCells.filter(cell => cell.symbol === 'puzzle').forEach(cell => {
-        component.crossedCells.add(cell.key);
-        component.scoredCrossedCells.add(cell.key);
-      });
+      component.boardCells
+        .filter(cell => cell.symbol === 'puzzle')
+        .forEach(cell => {
+          component.scoredCrossedCells.add(cell.key);
+        });
 
       // Assert
       expect(component.totalScore).toBe(29);
     });
 
+
     /*====
-      Undo 
+      Undo
     ======*/
-    it('should restore the previous board state when undoing a finished turn', () => {
+    it('should restore the previous board state when undoing the main phase', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
-      const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
-      const undoButton = compiled.querySelector<HTMLElement>('.undo-button');
+      const finishTurnButton = compiled.querySelector<HTMLButtonElement>('.finish-turn-button');
+      const undoButton = compiled.querySelector<HTMLButtonElement>('.undo-button');
+
       component.selectedCells.add('1-3');
-      vi.useFakeTimers()
+
+      vi.useFakeTimers();
+
       finishTurnButton!.click();
       fixture.detectChanges();
+
       vi.advanceTimersByTime(1000);
       fixture.detectChanges();
+
+      expect(undoButton!.disabled).toBe(false);
+
+      // Act
       undoButton!.click();
       fixture.detectChanges();
 
       // Assert
-      expect(component.selectedCells).toContain('1-3');
-      expect(component.selectedCells.size).toBe(1);
-      expect(component.crossedCells.size).toBe(0);
-      expect(component.scribbledBombs.size).toBe(0);
+      expect(component.selectedCells).toEqual(new Set(['1-3']));
+      expect(component.newlyCrossedCells.size).toBe(0);
+      expect(component.selectedBombScribbles.size).toBe(0);
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.isEndOfTurn).toBe(false);
       expect(component.gameFinished).toBe(false);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.currentRound).toBe(1);
-      expect(component.canUndo).toBe(false);
+      expect(component.isUndoActionBlocked).toBe(true);
     });
 
-    it('should restore the previous game state when undoing a bomb check', () => {
+    it('should restore the previous game state when undoing the end-of-turn phase', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
-      const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
-      const undoButton = compiled.querySelector<HTMLElement>('.undo-button');
-      component.crossedCells.add('1-3');
-      component.scribbledBombs.add('3-2');
+      const finishTurnButton = compiled.querySelector<HTMLButtonElement>('.finish-turn-button');
+      const undoButton = compiled.querySelector<HTMLButtonElement>('.undo-button');
+
+      component.newlyCrossedCells.add('1-3');
+      component.selectedBombScribbles.add('3-2');
       component.isEndOfTurn = true;
-      vi.useFakeTimers()
+
+      vi.useFakeTimers();
+
       finishTurnButton!.click();
       fixture.detectChanges();
+
       vi.advanceTimersByTime(1000);
       fixture.detectChanges();
+
+      expect(undoButton!.disabled).toBe(false);
+
+      // Act
       undoButton!.click();
       fixture.detectChanges();
 
       // Assert
       expect(component.selectedCells.size).toBe(0);
-      expect(component.crossedCells).toContain('1-3')
-      expect(component.scribbledBombs).toContain('3-2');
+      expect(component.newlyCrossedCells).toEqual(new Set(['1-3']));
+      expect(component.selectedBombScribbles).toEqual(new Set(['3-2']));
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.isEndOfTurn).toBe(true);
       expect(component.gameFinished).toBe(false);
       expect(component.currentPlayerIndex).toBe(0);
       expect(component.currentRound).toBe(1);
-      expect(component.canUndo).toBe(false);
+      expect(component.isUndoActionBlocked).toBe(true);
     });
 
     /*===============
@@ -652,27 +684,30 @@ describe('Game', () => {
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
 
-      component.crossedCells.add('1-3');
-      component.scribbledBombs.add('3-2');
+      component.newlyCrossedCells.add('1-3');
+      component.selectedBombScribbles.add('3-2');
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.gameFinished = false;
       component.isEndOfTurn = true;
+
       vi.useFakeTimers();
+
       finishTurnButton!.click();
       fixture.detectChanges();
+
       vi.advanceTimersByTime(1000);
       fixture.detectChanges();
 
-      // Act 
+      // Act
       const undoButton = compiled.querySelector<HTMLElement>('.game-over-actions .undo-button');
       undoButton!.click();
       fixture.detectChanges();
 
       // Assert
       expect(component.selectedCells.size).toBe(0);
-      expect(component.crossedCells).toContain('1-3');
-      expect(component.scribbledBombs).toContain('3-2');
+      expect(component.newlyCrossedCells).toContain('1-3');
+      expect(component.selectedBombScribbles).toContain('3-2');
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.isEndOfTurn).toBe(true);
@@ -680,20 +715,21 @@ describe('Game', () => {
       expect(component.currentPlayerIndex).toBe(1);
       expect(component.currentRound).toBe(component.totalRounds);
       expect(compiled.querySelector('.game-over-popup')).toBeNull();
-      expect(component.canUndo).toBe(false);
+      expect(component.isUndoActionBlocked).toBe(true);
     });
 
     /*===============
       Restarting Game
     =================*/
+
+
     it('should reset the game while preserving the starting player', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
+
       component.gameFinished = false;
-      component.crossedCells.add('1-3');
       component.scoredCrossedCells.add('1-3');
-      component.scribbledBombs.add('3-2');
       component.scoredScribbledBombs.add('3-2');
       component.isEndOfTurn = true;
       component.currentPlayerIndex = 1;
@@ -701,12 +737,14 @@ describe('Game', () => {
       component.startingPlayerIndex = 1;
 
       vi.useFakeTimers();
+
       finishTurnButton!.click();
       fixture.detectChanges();
+
       vi.advanceTimersByTime(1000);
       fixture.detectChanges();
 
-      expect(component.canUndo).toBe(true);
+      expect(component.isUndoActionBlocked).toBe(false);
 
       // Act
       const restartButton = compiled.querySelector<HTMLElement>('.restart-button');
@@ -715,8 +753,8 @@ describe('Game', () => {
 
       // Assert
       expect(component.selectedCells.size).toBe(0);
-      expect(component.crossedCells.size).toBe(0);
-      expect(component.scribbledBombs.size).toBe(0);
+      expect(component.newlyCrossedCells.size).toBe(0);
+      expect(component.selectedBombScribbles.size).toBe(0);
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.isEndOfTurn).toBe(false);
@@ -727,17 +765,16 @@ describe('Game', () => {
       expect(component.restartStartingPlayerIndex).toBe(1);
       expect(compiled.querySelector('.game-over-popup')).toBeNull();
       expect(component.totalScore).toBe(0);
-      expect(component.canUndo).toBe(false);
+      expect(component.isUndoActionBlocked).toBe(true);
     });
 
     it('should restart the game with a different starting player', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
+
       component.gameFinished = false;
-      component.crossedCells.add('1-3');
       component.scoredCrossedCells.add('1-3');
-      component.scribbledBombs.add('3-2');
       component.scoredScribbledBombs.add('3-2');
       component.isEndOfTurn = true;
       component.currentPlayerIndex = 1;
@@ -745,13 +782,15 @@ describe('Game', () => {
       component.startingPlayerIndex = 0;
 
       vi.useFakeTimers();
+
       finishTurnButton!.click();
       fixture.detectChanges();
+
       vi.advanceTimersByTime(1000);
       fixture.detectChanges();
 
       expect(component.gameFinished).toBe(true);
-      expect(component.canUndo).toBe(true);
+      expect(component.isUndoActionBlocked).toBe(false);
       expect(component.restartStartingPlayerIndex).toBe(0);
 
       // Act
@@ -761,6 +800,7 @@ describe('Game', () => {
       fixture.detectChanges();
 
       expect(component.restartStartingPlayerIndex).toBe(1);
+
       const restartButtons = compiled.querySelectorAll<HTMLButtonElement>(
         '.game-over-actions .restart-button'
       );
@@ -772,8 +812,8 @@ describe('Game', () => {
       // Assert
       expect(component.currentPlayerName).toBe(component.playerNames[1]);
       expect(component.selectedCells.size).toBe(0);
-      expect(component.crossedCells.size).toBe(0);
-      expect(component.scribbledBombs.size).toBe(0);
+      expect(component.newlyCrossedCells.size).toBe(0);
+      expect(component.selectedBombScribbles.size).toBe(0);
       expect(component.scoredCrossedCells.size).toBe(0);
       expect(component.scoredScribbledBombs.size).toBe(0);
       expect(component.isEndOfTurn).toBe(false);
@@ -784,7 +824,7 @@ describe('Game', () => {
       expect(component.restartStartingPlayerIndex).toBe(1);
       expect(compiled.querySelector('.game-over-popup')).toBeNull();
       expect(component.totalScore).toBe(0);
-      expect(component.canUndo).toBe(false);
+      expect(component.isUndoActionBlocked).toBe(true);
     });
   });
 
@@ -793,124 +833,156 @@ describe('Game', () => {
       await setupGame('2');
     });
 
+
     it('should load the correct level configuration', () => {
-      expect(component.gemTypes).toEqual([2, 3]);
-      expect(component.puzzleSets.length).toBe(2);
-      expect(component.columnBonuses).toEqual({
-        3: 10,
-        4: 10,
-        5: 10,
-        6: 10,
-      });
+      expect(component.gemColors).toEqual(['blue', 'green']);
+      expect(component.puzzleSetScoring.length).toBe(2);
+
+      expect(
+        component.columnScoring.map(({ column, points }) => ({ column, points }))
+      ).toEqual([
+        { column: 3, points: 10 },
+        { column: 4, points: 10 },
+        { column: 5, points: 10 },
+        { column: 6, points: 10 }
+      ]);
     });
 
-    it('should award a row bonus vor partial rows, when all required cells are completed', () => {
+    it('should award points for partial rows when all required cells are completed', () => {
       // Arrange
       const row1Cells = component.boardCells.filter(cell => cell.row === 1);
+
       row1Cells.slice(0, 5).forEach(cell => {
         component.scoredCrossedCells.add(cell.key);
-        component.crossedCells.add(cell.key);
       });
 
       // Assert
       expect(component.completedRows).toEqual([]);
-      expect(component.rowBonus).toBe(0);
+      expect(component.totalRowScore).toBe(0);
 
-      // Arrange 1
+      // Arrange 2
       const lastCell = row1Cells.at(5);
       component.scoredCrossedCells.add(lastCell!.key);
-      component.crossedCells.add(lastCell!.key);
 
       // Assert 2
-      expect(component.completedRows.map(bonus => bonus.row)).toEqual([1]);
-      expect(component.rowBonus).toBe(5);
-      expect(component.rowBonusCalculation).toBe('1 × 5');
+      expect(component.completedRows.map(row => row.row)).toEqual([1]);
+      expect(component.totalRowScore).toBe(5);
+      expect(component.rowScoreCalculation).toEqual(['1 × 5']);
     });
 
     it('should score puzzle sets independently', () => {
       // Arrange
-      const allBluePuzzleCells = component.boardCells.filter(cell => cell.symbol === 'puzzle' && cell.color === 'blue')
-      const allGreenPuzzleCells = component.boardCells.filter(cell => cell.symbol === 'puzzle' && cell.color === 'green')
-      component.crossedCells.add(allBluePuzzleCells[0].key);
-      component.scoredCrossedCells.add(allBluePuzzleCells[0].key);
-      component.crossedCells.add(allGreenPuzzleCells[0].key);
-      component.scoredCrossedCells.add(allGreenPuzzleCells[0].key);
+      const allBluePuzzleCells = component.boardCells.filter(
+        cell => cell.symbol === 'puzzle' && cell.color === 'blue'
+      );
 
+      const allGreenPuzzleCells = component.boardCells.filter(
+        cell => cell.symbol === 'puzzle' && cell.color === 'green'
+      );
+
+      component.scoredCrossedCells.add(allBluePuzzleCells[0].key);
+      component.scoredCrossedCells.add(allGreenPuzzleCells[0].key);
 
       // Assert
       expect(component.completedPuzzleSets.length).toBe(0);
-      expect(component.puzzleScore).toBe(0);
+      expect(component.totalPuzzleSetScore).toBe(0);
 
       // Arrange 2
-      component.crossedCells.add(allBluePuzzleCells[1].key);
       component.scoredCrossedCells.add(allBluePuzzleCells[1].key);
 
       // Assert 2
       expect(component.completedPuzzleSets.map(set => set.color)).toEqual(['blue']);
-      expect(component.puzzleScore).toBe(10);
+      expect(component.totalPuzzleSetScore).toBe(10);
 
       // Arrange 3
-      component.crossedCells.add(allGreenPuzzleCells[1].key);
       component.scoredCrossedCells.add(allGreenPuzzleCells[1].key);
 
       // Assert 3
       expect(component.completedPuzzleSets.map(set => set.color)).toEqual(['blue', 'green']);
-      expect(component.puzzleScore).toBe(20);
+      expect(component.totalPuzzleSetScore).toBe(20);
     });
 
     it('should prevent selection of a locked cell', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
+
       expect(index).toBeGreaterThanOrEqual(0);
+
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const lockCell = allCells.item(index);
 
-
-      // Act      
-      lockCell!.click();
+      // Act
+      lockCell.click();
 
       // Assert
       expect(lockCell.classList.contains('locked')).toBe(true);
       expect(component.selectedCells.size).toBe(0);
     });
 
-    it('should visually unlock a lock when its matching key is crossed', () => {
+    it('should visually unlock a lock when its matching key is committed', () => {
+      // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
-      const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
+      const finishTurnButton = compiled.querySelector<HTMLButtonElement>('.finish-turn-button');
 
       const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
       expect(index).toBeGreaterThanOrEqual(0);
+
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const lockCell = allCells.item(index);
 
-      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === component.boardCells[index].color);
+      const keyCell = component.boardCells.find(
+        cell => cell.symbol === 'key' &&
+          cell.color === component.boardCells[index].color
+      );
+
       expect(keyCell).toBeDefined();
       component.selectedCells.add(keyCell!.key);
 
       expect(lockCell.classList.contains('locked')).toBe(true);
 
-      // Act
+      vi.useFakeTimers();
+
+      // Finish the main phase.
+      finishTurnButton!.click();
+      fixture.detectChanges();
+
+      // A newly crossed key must not unlock the lock yet.
+      expect(component.newlyCrossedCells).toContain(keyCell!.key);
+      expect(lockCell.classList.contains('locked')).toBe(true);
+
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+
+      // Act: finish the end-of-turn phase and commit the key.
       finishTurnButton!.click();
       fixture.detectChanges();
 
       // Assert
+      expect(component.scoredCrossedCells).toContain(keyCell!.key);
       expect(lockCell.classList.contains('locked')).toBe(false);
     });
 
-    it('should allow selection of a lock when its matching key is crossed', () => {
+    it('should allow selection of a lock when its matching key is committed', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
+
       expect(index).toBeGreaterThanOrEqual(0);
+
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const lockCell = allCells.item(index);
-      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === component.boardCells[index].color);
+
+      const keyCell = component.boardCells.find(
+        cell => cell.symbol === 'key' &&
+          cell.color === component.boardCells[index].color
+      );
+
       expect(keyCell).toBeDefined();
-      component.crossedCells.add(keyCell!.key);
+      component.scoredCrossedCells.add(keyCell!.key);
 
       // Act
-      lockCell!.click();
+      lockCell.click();
       fixture.detectChanges();
 
       // Assert
@@ -922,35 +994,48 @@ describe('Game', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
+
       expect(index).toBeGreaterThanOrEqual(0);
+
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const lockCell = allCells.item(index);
-      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === component.boardCells[index].color);
+
+      const keyCell = component.boardCells.find(
+        cell => cell.symbol === 'key' &&
+          cell.color === component.boardCells[index].color
+      );
+
       expect(keyCell).toBeDefined();
       component.selectedCells.add(keyCell!.key);
 
-      // Act      
-      lockCell!.click();
+      // Act
+      lockCell.click();
       fixture.detectChanges();
 
       // Assert
       expect(component.selectedCells).not.toContain(component.boardCells[index].key);
     });
 
-
-    it('should prevent selection of a lock when a different colored key is crossed', () => {
+    it('should prevent selection of a lock when a different colored key is committed', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
+
       expect(index).toBeGreaterThanOrEqual(0);
+
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const lockCell = allCells.item(index);
-      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color !== component.boardCells[index].color);
-      expect(keyCell).toBeDefined();
-      component.crossedCells.add(keyCell!.key);
 
-      // Act      
-      lockCell!.click();
+      const keyCell = component.boardCells.find(
+        cell => cell.symbol === 'key' &&
+          cell.color !== component.boardCells[index].color
+      );
+
+      expect(keyCell).toBeDefined();
+      component.scoredCrossedCells.add(keyCell!.key);
+
+      // Act
+      lockCell.click();
       fixture.detectChanges();
 
       // Assert
@@ -960,63 +1045,92 @@ describe('Game', () => {
     it('should not count crossed keys and locks as puzzle pieces', () => {
       // Arrange
       const lockCell = component.boardCells.find(cell => cell.symbol === 'lock');
+
       expect(lockCell).toBeDefined();
-      component.crossedCells.add(lockCell!.key);
       component.scoredCrossedCells.add(lockCell!.key);
-      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === lockCell?.color);
+
+      const keyCell = component.boardCells.find(
+        cell => cell.symbol === 'key' && cell.color === lockCell?.color
+      );
+
       expect(keyCell).toBeDefined();
-      component.crossedCells.add(keyCell!.key);
       component.scoredCrossedCells.add(keyCell!.key);
+
       const color = keyCell!.color;
       expect(color).toBeDefined();
 
       // Assert
-      expect(component['puzzleCountByColor'](color!)).toBe(0);
-      expect(component.puzzleScore).toBe(0);
+      expect(component['scoredPuzzleCellCountByColor'](color!)).toBe(0);
+      expect(component.totalPuzzleSetScore).toBe(0);
     });
 
-    it('should lock a cell again when crossing its matching key is undone', () => {
+    it('should lock a cell again when committing its matching key is undone', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
-      const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
-      const undoButton = compiled.querySelector<HTMLElement>('.undo-button');
+      const finishTurnButton = compiled.querySelector<HTMLButtonElement>('.finish-turn-button');
+      const undoButton = compiled.querySelector<HTMLButtonElement>('.undo-button');
+
       const index = component.boardCells.findIndex(cell => cell.symbol === 'lock');
       expect(index).toBeGreaterThanOrEqual(0);
+
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const lockCell = allCells.item(index);
-      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === component.boardCells[index].color);
+
+      const keyCell = component.boardCells.find(
+        cell => cell.symbol === 'key' &&
+          cell.color === component.boardCells[index].color
+      );
+
       expect(keyCell).toBeDefined();
       component.selectedCells.add(keyCell!.key);
 
-      // Act
-      vi.useFakeTimers()
+      vi.useFakeTimers();
+
+      // Finish the main phase.
       finishTurnButton!.click();
       fixture.detectChanges();
+
       vi.advanceTimersByTime(1000);
       fixture.detectChanges();
+
+      // Finish the end-of-turn phase, committing the key.
+      finishTurnButton!.click();
+      fixture.detectChanges();
+
+      expect(lockCell.classList.contains('locked')).toBe(false);
+
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+
+      expect(undoButton!.disabled).toBe(false);
+
+      // Act
       undoButton!.click();
       fixture.detectChanges();
-      lockCell.click();
 
-
-      // Assert
-      expect(component.selectedCells).not.toContain(component.boardCells[index].key);
-      expect(component.selectedCells).toContain(keyCell!.key);
-      expect(component.crossedCells).not.toContain(keyCell!.key);
-      expect(component.isEndOfTurn).toBe(false);
+      // Assert: Undo restores the uncommitted key crossing.
+      expect(component.newlyCrossedCells).toContain(keyCell!.key);
+      expect(component.scoredCrossedCells).not.toContain(keyCell!.key);
+      expect(component.selectedCells.size).toBe(0);
+      expect(component.isEndOfTurn).toBe(true);
+      expect(lockCell.classList.contains('locked')).toBe(true);
     });
 
     it('should lock cells again when restarting the game', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
-      const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
+      const finishTurnButton = compiled.querySelector<HTMLButtonElement>('.finish-turn-button');
+
       const lockCell = component.boardCells.find(cell => cell.symbol === 'lock');
-      const keyCell = component.boardCells.find(cell => cell.symbol === 'key' && cell.color === lockCell?.color);
+      const keyCell = component.boardCells.find(
+        cell => cell.symbol === 'key' && cell.color === lockCell?.color
+      );
+
       expect(keyCell).toBeDefined();
+
       const color = keyCell!.color;
       expect(color).toBeDefined();
 
-      component.crossedCells.add(keyCell!.key);
       component.scoredCrossedCells.add(keyCell!.key);
       component.gameFinished = false;
       component.isEndOfTurn = true;
@@ -1025,16 +1139,18 @@ describe('Game', () => {
       component.startingPlayerIndex = 1;
 
       vi.useFakeTimers();
+
       finishTurnButton!.click();
       fixture.detectChanges();
+
       vi.advanceTimersByTime(1000);
       fixture.detectChanges();
-      expect(component.canUndo).toBe(true);
+
+      expect(component.isUndoActionBlocked).toBe(false);
       expect(component['isLockUnlocked'](color!)).toBe(true);
 
-
       // Act
-      const restartButton = compiled.querySelector<HTMLElement>('.restart-button');
+      const restartButton = compiled.querySelector<HTMLButtonElement>('.restart-button');
       restartButton!.click();
       fixture.detectChanges();
 
@@ -1044,45 +1160,67 @@ describe('Game', () => {
   });
 
   describe('Score panel', () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     it.each([
       {
-        getter: 'hasRowBonuses',
         hiddenSymbol: 'row-arrow',
-        visibleSymbol: 'column-arrow'
+        visibleSymbol: 'column-arrow',
+        modifyConfig: (config: LevelConfig): LevelConfig => ({
+          ...config,
+          rowScoring: []
+        })
       },
       {
-        getter: 'hasColumnBonuses',
         hiddenSymbol: 'column-arrow',
-        visibleSymbol: 'row-arrow'
+        visibleSymbol: 'row-arrow',
+        modifyConfig: (config: LevelConfig): LevelConfig => ({
+          ...config,
+          columnScoring: []
+        })
       },
       {
-        getter: 'hasBombs',
         hiddenSymbol: 'bomb',
-        visibleSymbol: 'row-arrow'
+        visibleSymbol: 'row-arrow',
+        modifyConfig: (config: LevelConfig): LevelConfig => ({
+          ...config,
+
+          // Replace bombs with regular dice cells,
+          // preserving their die values and positions.
+          boardRows: config.boardRows.map(row =>
+            row.map(cell =>
+              cell?.symbol === 'bomb'
+                ? { dieValue: cell.dieValue }
+                : cell
+            )
+          )
+        })
       }
-    ] as const)
-      ('should hide $hiddenSymbol when unavailable',
-        async ({ getter, hiddenSymbol, visibleSymbol }) => {
-          // Arrange
-          vi.spyOn(Game.prototype, getter, 'get')
-            .mockReturnValue(false);
-          // Act
+    ])('should hide $hiddenSymbol when unavailable',
+      async ({ modifyConfig, hiddenSymbol, visibleSymbol }) => {
+        // Arrange
+        const originalConfig = LEVEL_CONFIGS['1'];
+
+        LEVEL_CONFIGS['1'] = modifyConfig(originalConfig);
+
+        // Act
+        try {
           await setupGame('1');
-          const compiled = fixture.nativeElement as HTMLElement;
-
-          // Assert
-          expect(compiled.querySelector<HTMLElement>(
-            `.score-panel app-cell-symbol[type="${hiddenSymbol}"]`
-          )).toBeNull();
-
-          expect(compiled.querySelector<HTMLElement>(
-            `.score-panel app-cell-symbol[type="${visibleSymbol}"]`
-          )).not.toBeNull();
+        } finally {
+          // Always restore the original configuration,
+          // even if component initialization fails.
+          LEVEL_CONFIGS['1'] = originalConfig;
         }
-      );
+
+        const compiled = fixture.nativeElement as HTMLElement;
+
+        // Assert
+        expect(compiled.querySelector<HTMLElement>(
+          `.score-panel app-cell-symbol[type="${hiddenSymbol}"]`
+        )).toBeNull();
+
+        expect(compiled.querySelector<HTMLElement>(
+          `.score-panel app-cell-symbol[type="${visibleSymbol}"]`
+        )).not.toBeNull();
+      }
+    );
   });
 });
