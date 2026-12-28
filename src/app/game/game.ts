@@ -1,3 +1,4 @@
+import { TurnPhase } from './../models/game-state.model';
 import { SquareScoring } from './../models/board.model';
 import { Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -80,17 +81,20 @@ export class Game {
   selectedCells = new Set<string>();
   newlyCrossedCells = new Set<string>();
   selectedBombScribbles = new Set<string>();
+  selectedLavaScribble: string | null = null;
 
   // Scored state //
   scoredCrossedCells = new Set<string>();
   scoredScribbledBombs = new Set<string>();
+  commitedLavaScribbles = new Set<string>();
   pendingFlagPositionsByColor: Partial<Record<SymbolColor, FlagPosition>> = {};
   flagPositionsByColor: Partial<Record<SymbolColor, FlagPosition>> = {};
 
   // Turn and game progression //
-  isEndOfTurn = false;
+  turnPhase: TurnPhase = 'main';
   gameFinished = false;
   readonly isButtonLockoutActive = signal(false);
+
 
   // Popup state //
   showEmptyTurnConfirmation = false;
@@ -237,427 +241,468 @@ export class Game {
   }
 
   get totalSquareScore(): number {
-  return this.completedSquares.reduce((total, square) => total + square.points, 0);
-}
+    return this.completedSquares.reduce((total, square) => total + square.points, 0);
+  }
 
   /* =========================
      Puzzleset getters
      ======================= */
   get completedPuzzleSets() {
-  return this.puzzleSetScoring.filter(set => {
-    const cells = this.boardCells.filter(cell =>
-      cell.symbol === 'puzzle' &&
-      cell.color === set.color
-    );
-    return this.isCellGroupCompleted(cells);
-  });
-}
+    return this.puzzleSetScoring.filter(set => {
+      const cells = this.boardCells.filter(cell =>
+        cell.symbol === 'puzzle' &&
+        cell.color === set.color
+      );
+      return this.isCellGroupCompleted(cells);
+    });
+  }
 
   get totalPuzzleSetScore(): number {
-  return this.completedPuzzleSets.reduce((total, set) => total + set.points, 0);
-}
+    return this.completedPuzzleSets.reduce((total, set) => total + set.points, 0);
+  }
 
   /* =========================
      Gem getters
      ======================= */
   get scoredGems() {
-  return this.boardCells.flatMap((cell) =>
-    cell.symbol === 'gem' &&
-      this.isCellCompleted(cell)
-      ? [cell]
-      : []
-  );
-}
+    return this.boardCells.flatMap((cell) =>
+      cell.symbol === 'gem' &&
+        this.isCellCompleted(cell)
+        ? [cell]
+        : []
+    );
+  }
 
   get totalGemScore(): number {
-  return this.scoredGems.reduce((total, gem) => total + this.gemScoring[gem.color], 0);
-}
+    return this.scoredGems.reduce((total, gem) => total + this.gemScoring[gem.color], 0);
+  }
 
   /* =========================
      Flag getters
      ======================= */
 
   get availableFlagPositions() {
-  return FLAG_POSITIONS.slice(0, this.playerNames.length)
-}
+    return FLAG_POSITIONS.slice(0, this.playerNames.length)
+  }
 
   get newlyCrossedFlags() {
-  return this.boardCells.flatMap(cell =>
-    cell.symbol === 'flag' && this.newlyCrossedCells.has(cell.key) ? [cell] : []
-  );
-}
+    return this.boardCells.flatMap(cell =>
+      cell.symbol === 'flag' && this.newlyCrossedCells.has(cell.key) ? [cell] : []
+    );
+  }
   get scoredFlags() {
-  return this.boardCells.flatMap(cell =>
-    cell.symbol === 'flag' &&
-      this.scoredCrossedCells.has(cell.key)
-      ? [cell]
-      : []
-  )
-}
+    return this.boardCells.flatMap(cell =>
+      cell.symbol === 'flag' &&
+        this.scoredCrossedCells.has(cell.key)
+        ? [cell]
+        : []
+    )
+  }
 
   get totalFlagScore(): number {
-  return this.scoredFlags.reduce((total, flag) => total + this.flagScoreByColor(flag.color), 0);
-}
+    return this.scoredFlags.reduce((total, flag) => total + this.flagScoreByColor(flag.color), 0);
+  }
 
   /* =============================
      Bomb getters
      ============================= */
 
   get hasAvailableBombs(): boolean {
-  return this.boardCells.some(
-    (cell) =>
-      cell.symbol === 'bomb' &&
-      !this.isCellCrossed(cell) &&
-      !this.scoredScribbledBombs.has(cell.key),
-  );
-}
+    return this.boardCells.some(
+      (cell) =>
+        cell.symbol === 'bomb' &&
+        !this.isCellCrossed(cell) &&
+        !this.scoredScribbledBombs.has(cell.key),
+    );
+  }
 
   get totalBombScore(): number {
-  return this.scoredScribbledBombs.size * BOMB_POINTS;
-}
+    return this.scoredScribbledBombs.size * BOMB_POINTS;
+  }
 
   /* =============================
      Poop getters
      ============================= */
 
   get scoredPoop() {
-  return this.boardCells.filter(cell =>
-    cell.symbol === 'poop' &&
-    this.scoredCrossedCells.has(cell.key)
-  )
-}
+    return this.boardCells.filter(cell =>
+      cell.symbol === 'poop' &&
+      this.scoredCrossedCells.has(cell.key)
+    )
+  }
 
   get totalPoopScore(): number {
-  return this.scoredPoop.length * BOMB_POINTS;
-}
+    return this.scoredPoop.length * BOMB_POINTS;
+  }
 
   /* =============================
        Rocket & planet getters
        ============================= */
   get newlyCrossedRockets() {
-  return this.boardCells.filter(
-    (cell) =>
-      cell.symbol === 'rocket' &&
-      this.newlyCrossedCells.has(cell.key)
-  )
-}
+    return this.boardCells.filter(
+      (cell) =>
+        cell.symbol === 'rocket' &&
+        this.newlyCrossedCells.has(cell.key)
+    )
+  }
 
   get hasPendingPlanetSelections(): boolean {
-  const fulfilledPlanetSelections = this.boardCells.filter(cell =>
-    cell.symbol === 'planet' &&
-    (this.selectedCells.has(cell.key) || this.newlyCrossedCells.has(cell.key))
-  ).length;
+    const fulfilledPlanetSelections = this.boardCells.filter(cell =>
+      cell.symbol === 'planet' &&
+      (this.selectedCells.has(cell.key) || this.newlyCrossedCells.has(cell.key))
+    ).length;
 
-  return fulfilledPlanetSelections < this.newlyCrossedRockets.length;
-}
+    return fulfilledPlanetSelections < this.newlyCrossedRockets.length;
+  }
 
   /* =========================
      Scoring getters
      ======================= */
 
   get hasBombs(): boolean {
-  return this.boardCells.some(cell => cell.symbol === 'bomb');
-}
+    return this.boardCells.some(cell => cell.symbol === 'bomb');
+  }
 
   get hasPoop(): boolean {
-  return this.boardCells.some(cell => cell.symbol === 'poop');
-}
+    return this.boardCells.some(cell => cell.symbol === 'poop');
+  }
 
   get totalScore(): number {
-  return (
-    this.totalGemScore +
-    this.totalBombScore +
-    this.totalPuzzleSetScore +
-    this.totalRowScore +
-    this.totalColumnScore +
-    this.totalFlagScore
-  );
-}
+    return (
+      this.totalGemScore +
+      this.totalBombScore +
+      this.totalPuzzleSetScore +
+      this.totalRowScore +
+      this.totalColumnScore +
+      this.totalFlagScore
+    );
+  }
 
   get scoreItemCount(): number {
-  return (
-    this.puzzleSetScoring.length +
-    this.gemColors.length +
-    this.flagColors.length +
-    (this.hasBombs ? 1 : 0) +
-    (this.hasPoop ? 1 : 0) +
-    (this.rowScoring.length > 0 ? 1 : 0) +
-    (this.columnScoring.length > 0 ? 1 : 0)
-  )
-}
+    return (
+      this.puzzleSetScoring.length +
+      this.gemColors.length +
+      this.flagColors.length +
+      (this.hasBombs ? 1 : 0) +
+      (this.hasPoop ? 1 : 0) +
+      (this.rowScoring.length > 0 ? 1 : 0) +
+      (this.columnScoring.length > 0 ? 1 : 0)
+    )
+  }
 
   /* =========================
      Turn management getters
      ======================= */
+  get isEndOfTurn(): boolean {
+    return this.turnPhase === 'end';
+  }
+
+  get isStartOfTurn(): boolean {
+    return this.turnPhase === 'start';
+  }
+
   get isPopupOpen(): boolean {
-  return this.gameFinished ||
-    this.showEmptyTurnConfirmation ||
-    this.showEndOfTurnPopup;
-}
+    return this.gameFinished ||
+      this.showEmptyTurnConfirmation ||
+      this.showEndOfTurnPopup;
+  }
 
   get hasEndOfTurnBoardActions(): boolean {
-  return this.hasAvailableBombs || this.newlyCrossedRockets.length > 0;
-}
+    return this.hasAvailableBombs || this.newlyCrossedRockets.length > 0;
+  }
 
   get hasEndOfTurnNonBoardActions(): boolean {
-  return this.newlyCrossedFlags.length > 0;
-}
+    return this.newlyCrossedFlags.length > 0;
+  }
 
   get isTurnActionBlocked(): boolean {
-  return this.isButtonLockoutActive() || this.hasPendingPlanetSelections || this.isPopupOpen;
-}
+    return this.isButtonLockoutActive() || this.hasPendingPlanetSelections || this.isPopupOpen;
+  }
 
   get isUndoActionBlocked(): boolean {
-  return this.showEmptyTurnConfirmation ||
-    this.showEndOfTurnPopup ||
-    this.isButtonLockoutActive() ||
-    this.undoSnapshot === null ||
-    this.selectedCells.size > 0 ||
-    this.selectedBombScribbles.size > 0;
-}
+    return this.showEmptyTurnConfirmation ||
+      this.showEndOfTurnPopup ||
+      this.isButtonLockoutActive() ||
+      this.undoSnapshot === null ||
+      this.selectedCells.size > 0 ||
+      this.selectedBombScribbles.size > 0;
+  }
 
   /* =========================
      Game setup methods
      ========================= */
 
   private getGameId(): string {
-  const gameId = this.route.snapshot.paramMap.get('id');
+    const gameId = this.route.snapshot.paramMap.get('id');
 
-  if (gameId === null) {
-    throw new Error('Missing level ID');
+    if (gameId === null) {
+      throw new Error('Missing level ID');
+    }
+
+    return gameId;
   }
 
-  return gameId;
-}
-
   private initializeGame(startingPlayerIndex: number): void {
-  this.startingPlayerIndex = startingPlayerIndex;
-  this.restartStartingPlayerIndex = startingPlayerIndex;
-  this.undoSnapshot = null;
+    this.startingPlayerIndex = startingPlayerIndex;
+    this.restartStartingPlayerIndex = startingPlayerIndex;
+    this.undoSnapshot = null;
 
-  this.currentPlayerIndex = 0;
-  this.currentRound = 1;
+    this.currentPlayerIndex = 0;
+    this.currentRound = 1;
 
-  // Board state
-  this.selectedCells = new Set<string>();
-  this.newlyCrossedCells = new Set<string>();
-  this.selectedBombScribbles = new Set<string>();
-  this.scoredCrossedCells = new Set<string>();
-  this.scoredScribbledBombs = new Set<string>();
-  this.flagPositionsByColor = {};
-  this.pendingFlagPositionsByColor = {};
+    // Board state
+    this.selectedCells = new Set<string>();
+    this.newlyCrossedCells = new Set<string>();
+    this.selectedBombScribbles = new Set<string>();
+    this.selectedLavaScribble = null;
+    this.scoredCrossedCells = new Set<string>();
+    this.scoredScribbledBombs = new Set<string>();
+    this.commitedLavaScribbles = new Set<string>();
+    this.flagPositionsByColor = {};
+    this.pendingFlagPositionsByColor = {};
 
-  // Game state
-  this.isEndOfTurn = false;
-  this.gameFinished = false;
+    // Game state
+    this.turnPhase = 'main';
+    this.gameFinished = false;
 
-  // Popup state
-  this.showEmptyTurnConfirmation = false;
-  this.showEndOfTurnPopup = false;
+    // Popup state
+    this.showEmptyTurnConfirmation = false;
+    this.showEndOfTurnPopup = false;
 
-  this.saveCurrentGame();
-}
+    this.startTurn();
+    this.saveCurrentGame();
+  }
 
   /* =========================
      Board interaction methods
      ========================= */
 
   protected onBoardCellTap(cell: PositionedBoardCell): void {
-  if(
-    this.isPopupOpen ||
+    if (
+      this.isPopupOpen ||
       cell.symbol === 'cross' ||
       this.isCellCrossed(cell) ||
       this.scoredScribbledBombs.has(cell.key)
     ) {
-  return;
-};
+      return;
+    };
 
-if (this.isEndOfTurn) {
-  switch (cell.symbol) {
-    case 'bomb':
-      this.scribbleBomb(cell);
-      break;
-    case 'planet':
-      this.togglePlanet(cell);
-      break;
-    default:
-      break;
-  }
-} else if (cell.dieValue) {
-  this.toggleCell(cell);
-}
+    if (this.isEndOfTurn) {
+      switch (cell.symbol) {
+        case 'bomb':
+          this.scribbleBomb(cell);
+          break;
+        case 'planet':
+          this.togglePlanet(cell);
+          break;
+        default:
+          break;
+      }
+    } else if (cell.dieValue && this.turnPhase === 'start') {
+      this.scribbleLaveCell(cell);
+    } else if (cell.dieValue && !this.commitedLavaScribbles.has(cell.key)) {
+      this.toggleCell(cell);
+    }
 
-this.saveCurrentGame();
+    this.saveCurrentGame();
   }
 
   private toggleCell(cell: PositionedBoardCell): void {
-  // A locked cell cannot be selected
-  if(cell.symbol === 'lock' && !this.isLockUnlocked(cell.color)) {
-  return;
-}
+    // A locked cell cannot be selected
+    if (cell.symbol === 'lock' && !this.isLockUnlocked(cell.color)) {
+      return;
+    }
 
-this.selectedCells = this.toggleSetEntry(this.selectedCells, cell.key);
+    this.selectedCells = this.toggleSetEntry(this.selectedCells, cell.key);
   }
 
   private scribbleBomb(cell: PositionedBoardCell): void {
-  this.selectedBombScribbles = this.toggleSetEntry(this.selectedBombScribbles, cell.key);
-}
+    this.selectedBombScribbles = this.toggleSetEntry(this.selectedBombScribbles, cell.key);
+  }
+
+  private scribbleLaveCell(cell: PositionedBoardCell): void {
+    if (this.selectedLavaScribble !== null
+      && this.selectedLavaScribble !== cell.key) {
+      return;
+    }
+
+    this.selectedLavaScribble = this.selectedLavaScribble === cell.key
+      ? null
+      : cell.key;
+  }
 
   private togglePlanet(cell: PositionedBoardCell): void {
-  // Only select as many planets as new rockets, you may deselect
-  if(!this.hasPendingPlanetSelections && !this.selectedCells.has(cell.key)) {
-  return;
-}
+    // Only select as many planets as new rockets, you may deselect
+    if (!this.hasPendingPlanetSelections && !this.selectedCells.has(cell.key)) {
+      return;
+    }
 
-this.selectedCells = this.toggleSetEntry(this.selectedCells, cell.key);
+    this.selectedCells = this.toggleSetEntry(this.selectedCells, cell.key);
   }
 
   protected isLockUnlocked(color: SymbolColor): boolean {
-  return this.boardCells.some(
-    (cell) => cell.symbol === 'key' && cell.color === color && this.scoredCrossedCells.has(cell.key),
-  );
-}
+    return this.boardCells.some(
+      (cell) => cell.symbol === 'key' && cell.color === color && this.scoredCrossedCells.has(cell.key),
+    );
+  }
 
-  private toggleSetEntry(set: Set<string>, key: string): Set < string > {
-  const updated = new Set(set);
+  private toggleSetEntry(set: Set<string>, key: string): Set<string> {
+    const updated = new Set(set);
 
-  if(updated.has(key)) {
-  updated.delete(key);
-} else {
-  updated.add(key);
-}
+    if (updated.has(key)) {
+      updated.delete(key);
+    } else {
+      updated.add(key);
+    }
 
-return updated;
+    return updated;
   }
 
   /* ==========================
      Button interaction methods
      ========================== */
   protected onRestartLevelClick(
-  startingPlayerIndex: number = this.startingPlayerIndex
-): void {
-  this.initializeGame(startingPlayerIndex);
-}
+    startingPlayerIndex: number = this.startingPlayerIndex
+  ): void {
+    this.initializeGame(startingPlayerIndex);
+  }
 
   protected onTurnButtonClick(): void {
-  if(this.isTurnActionBlocked) {
-  return;
-}
+    if (this.isTurnActionBlocked) {
+      return;
+    }
 
-// when in main phase and no cells are selected, show popup
-if (!this.isEndOfTurn && this.selectedCells.size === 0) {
-  this.showEmptyTurnConfirmation = true;
-  return;
-}
-this.activateButtonLockout();
-this.executeTurnAction();
+    // when in main phase and no cells are selected, show popup
+    if (this.turnPhase === 'main' && this.selectedCells.size === 0) {
+      this.showEmptyTurnConfirmation = true;
+      return;
+    }
+    this.activateButtonLockout();
+    this.executeTurnAction();
   }
 
   protected onConfirmEmptyTurn(): void {
-  if(this.isButtonLockoutActive()) return;
-  this.showEmptyTurnConfirmation = false;
-  this.activateButtonLockout();
-  this.executeTurnAction();
-}
+    if (this.isButtonLockoutActive()) return;
+    this.showEmptyTurnConfirmation = false;
+    this.activateButtonLockout();
+    this.executeTurnAction();
+  }
 
   protected onCancelEmptyTurn(): void {
-  this.showEmptyTurnConfirmation = false;
-}
+    this.showEmptyTurnConfirmation = false;
+  }
 
   protected onConfirmEndOfTurnPopup(): void {
-  if(this.isButtonLockoutActive()) return;
-  if(!this.areAllNewFlagsAssigned()) return;
+    if (this.isButtonLockoutActive()) return;
+    if (!this.areAllNewFlagsAssigned()) return;
 
-  this.activateButtonLockout();
-  this.assignFlagPositions();
-  this.showEndOfTurnPopup = false;
-  this.finalizeTurn();
-}
+    this.activateButtonLockout();
+    this.assignFlagPositions();
+    this.showEndOfTurnPopup = false;
+    this.finalizeTurn();
+  }
 
   protected onCancelEndOfTurnPopup(): void {
-  this.undoLastAction();
-}
+    this.undoLastAction();
+  }
 
   protected onUndoButtonClick(): void {
-  if(this.isUndoActionBlocked) return;
+    if (this.isUndoActionBlocked) return;
 
-  this.activateButtonLockout();
-  this.undoLastAction()
-}
+    this.activateButtonLockout();
+    this.undoLastAction()
+  }
 
   private activateButtonLockout(): void {
-  this.isButtonLockoutActive.set(true);
+    this.isButtonLockoutActive.set(true);
 
-  setTimeout(() => {
-  this.isButtonLockoutActive.set(false);
-}, 1000);
+    setTimeout(() => {
+      this.isButtonLockoutActive.set(false);
+    }, 1000);
   }
 
   /* =========================
      Turn progression methods
      ========================= */
 
-  private executeTurnAction(): void {
-  // Save the state before executing the action so it can be undone.
-  this.saveUndoSnapshot();
+  private startTurn(): void {
+    this.turnPhase = this.boardCells.some(cell => cell.symbol === 'volcano')
+      ? 'start'
+      : 'main';
+  }
 
-  // continue to next phase depending on current phase
-  if(this.isEndOfTurn) {
-  this.finishEndOfTurnPhase();
-} else {
-  this.finishMainPhase();
-}
+  private executeTurnAction(): void {
+    // Save the state before executing the action so it can be undone.
+    this.saveUndoSnapshot();
+
+    switch (this.turnPhase) {
+      case 'start':
+        this.finishStartPhase();
+        break;
+      case 'main':
+        this.finishMainPhase();
+        break;
+      case 'end':
+        this.finishEndOfTurnPhase();
+        break;
+    }
+  }
+
+  private finishStartPhase(): void {
+    if (this.selectedLavaScribble !== null) {
+      this.commitedLavaScribbles = new Set([...this.commitedLavaScribbles, this.selectedLavaScribble]);
+      this.selectedLavaScribble = null;
+    }
+    this.turnPhase = 'main';
+    this.saveCurrentGame();
   }
 
   private finishMainPhase(): void {
-  this.crossSelectedCells();
+    this.crossSelectedCells();
 
-  // finish main phase by allowing end of turn phase
-  this.isEndOfTurn = true;
+    // if  end of turn board actions, HTML wil reflect end of turn phase
+    if (this.hasEndOfTurnBoardActions) {
+      this.turnPhase = 'end';
+      this.saveCurrentGame();
+      return;
+    }
 
-  // if  end of turn board actions, HTML wil reflect end of turn phase
-  if(this.hasEndOfTurnBoardActions) {
-  this.saveCurrentGame();
-  return;
-}
-
-this.finishEndOfTurnPhase();
+    this.finishEndOfTurnPhase();
   }
 
   private finishEndOfTurnPhase(): void {
-  this.crossSelectedCells();
+    this.crossSelectedCells();
 
-  // if further end of turn actions needed, show PoPup
-  if(this.hasEndOfTurnNonBoardActions) {
-  this.showEndOfTurnPopup = true;
-  this.saveCurrentGame();
-  return;
-}
+    // if further end of turn actions needed, show PoPup
+    if (this.hasEndOfTurnNonBoardActions) {
+      this.showEndOfTurnPopup = true;
+      this.saveCurrentGame();
+      return;
+    }
 
-this.finalizeTurn();
+    this.finalizeTurn();
   }
 
   private finalizeTurn(): void {
-  this.commitTurnScore();
-  this.isEndOfTurn = false;
-  this.advanceGame();
-  this.saveCurrentGame();
-}
+    this.commitTurnScore();
+    this.advanceGame();
+    this.saveCurrentGame();
+  }
 
   private advanceGame(): void {
-  // If it was the last turn of the game, show end of game pop-up
-  if(this.isLastTurnOfGame) {
-  this.gameFinished = true;
-  return;
-}
+    // If it was the last turn of the game, show end of game pop-up
+    if (this.isLastTurnOfGame) {
+      this.gameFinished = true;
+      return;
+    }
 
-// Move to the next player and/or round
-if (this.isLastPlayerOfRound) {
-  this.currentPlayerIndex = 0;
-  this.currentRound++;
-} else {
-  this.currentPlayerIndex++;
-}
+    // Move to the next player and/or round
+    if (this.isLastPlayerOfRound) {
+      this.currentPlayerIndex = 0;
+      this.currentRound++;
+    } else {
+      this.currentPlayerIndex++;
+    }
   }
 
   /* =========================
@@ -665,176 +710,176 @@ if (this.isLastPlayerOfRound) {
    ========================= */
 
   private crossSelectedCells(): void {
-  this.newlyCrossedCells = new Set([...this.newlyCrossedCells, ...this.selectedCells]);
-  this.selectedCells = new Set<string>();
-}
+    this.newlyCrossedCells = new Set([...this.newlyCrossedCells, ...this.selectedCells]);
+    this.selectedCells = new Set<string>();
+  }
 
   private commitTurnScore(): void {
-  this.scoredCrossedCells = new Set([...this.scoredCrossedCells, ...this.newlyCrossedCells]);
-  this.scoredScribbledBombs = new Set([...this.scoredScribbledBombs, ...this.selectedBombScribbles])
+    this.scoredCrossedCells = new Set([...this.scoredCrossedCells, ...this.newlyCrossedCells]);
+    this.scoredScribbledBombs = new Set([...this.scoredScribbledBombs, ...this.selectedBombScribbles])
 
     this.newlyCrossedCells = new Set<string>();
-  this.selectedBombScribbles = new Set<string>();
-}
+    this.selectedBombScribbles = new Set<string>();
+  }
 
   protected isCellCrossed(cell: PositionedBoardCell): boolean {
-  return this.newlyCrossedCells.has(cell.key) ||
-    this.isCellCompleted(cell);
-}
+    return this.newlyCrossedCells.has(cell.key) ||
+      this.isCellCompleted(cell);
+  }
 
   private isCellCompleted(cell: PositionedBoardCell): boolean {
-  return cell.symbol === 'cross' || this.scoredCrossedCells.has(cell.key);
-}
+    return cell.symbol === 'cross' || this.scoredCrossedCells.has(cell.key);
+  }
 
   private isCellGroupCompleted(cells: PositionedBoardCell[]): boolean {
-  return cells.every(cell => this.isCellCompleted(cell));
-}
+    return cells.every(cell => this.isCellCompleted(cell));
+  }
 
   /* =========================
      Flag position methods
      ========================= */
 
   protected areAllNewFlagsAssigned(): boolean {
-  return this.newlyCrossedFlags.every(flag => this.pendingFlagPositionsByColor[flag.color] !== undefined);
-}
+    return this.newlyCrossedFlags.every(flag => this.pendingFlagPositionsByColor[flag.color] !== undefined);
+  }
 
   private assignFlagPositions(): void {
-  this.flagPositionsByColor = { ...this.flagPositionsByColor, ...this.pendingFlagPositionsByColor };
-  this.pendingFlagPositionsByColor = {};
-}
+    this.flagPositionsByColor = { ...this.flagPositionsByColor, ...this.pendingFlagPositionsByColor };
+    this.pendingFlagPositionsByColor = {};
+  }
 
   /* =========================
    Score (panel) methods
    ========================= */
 
   private formatCompletionScoreCalculation(points: number[]): string[] {
-  // Count how often each point value occurs.
-  const counts = new Map<number, number>();
+    // Count how often each point value occurs.
+    const counts = new Map<number, number>();
 
-  for (const point of points) {
-    counts.set(point, (counts.get(point) ?? 0) + 1);
+    for (const point of points) {
+      counts.set(point, (counts.get(point) ?? 0) + 1);
+    }
+
+    // Sort point values from highest to lowest.
+    const sortedCounts = [...counts.entries()]
+      .sort(([a], [b]) => b - a);
+
+    // Format each group as "amount × points".
+    const formattedGroups = sortedCounts.map(
+      ([points, count]) => `${count} × ${points}`
+    );
+
+    // Combine the groups or display 0 if none are completed.
+    return formattedGroups;
   }
 
-  // Sort point values from highest to lowest.
-  const sortedCounts = [...counts.entries()]
-    .sort(([a], [b]) => b - a);
-
-  // Format each group as "amount × points".
-  const formattedGroups = sortedCounts.map(
-    ([points, count]) => `${count} × ${points}`
-  );
-
-  // Combine the groups or display 0 if none are completed.
-  return formattedGroups;
-}
-
   protected scoredPuzzleCellCountByColor(color: SymbolColor): number {
-  return this.boardCells.filter(
-    (cell) => cell.color === color && cell.symbol === 'puzzle' && this.isCellCompleted(cell),
-  ).length;
-}
+    return this.boardCells.filter(
+      (cell) => cell.color === color && cell.symbol === 'puzzle' && this.isCellCompleted(cell),
+    ).length;
+  }
 
   protected puzzleSetScoreByColor(color: SymbolColor): number {
-  const puzzleSet = this.completedPuzzleSets.find(set => set.color === color);
-  if (!puzzleSet) return 0;
+    const puzzleSet = this.completedPuzzleSets.find(set => set.color === color);
+    if (!puzzleSet) return 0;
 
-  return puzzleSet.points;
-}
+    return puzzleSet.points;
+  }
 
   protected gemCountByColor(color: SymbolColor): number {
-  return this.scoredGems.filter((cell) => cell.color === color).length;
-}
+    return this.scoredGems.filter((cell) => cell.color === color).length;
+  }
 
   protected gemScoreByColor(color: SymbolColor): number {
-  return this.gemCountByColor(color) * this.gemScoring[color];
-}
+    return this.gemCountByColor(color) * this.gemScoring[color];
+  }
 
   protected flagScoreByColor(color: SymbolColor): number {
-  const position = this.flagPositionsByColor[color];
-  if (!position) return 0;
+    const position = this.flagPositionsByColor[color];
+    if (!position) return 0;
 
-  return this.flagScoring[position];
-}
+    return this.flagScoring[position];
+  }
 
   /* =========================
      Game state management
      ========================= */
   private createGameSnapshot(): GameSnapshot {
-  return {
-    // Board state — copy collections to keep the snapshot independent.
-    selectedCells: new Set(this.selectedCells),
-    newlyCrossedCells: new Set(this.newlyCrossedCells),
-    selectedBombScribbles: new Set(this.selectedBombScribbles),
-    scoredCrossedCells: new Set(this.scoredCrossedCells),
-    scoredScribbledBombs: new Set(this.scoredScribbledBombs),
-    flagPositionsByColor: { ...this.flagPositionsByColor },
+    return {
+      // Board state — copy collections to keep the snapshot independent.
+      selectedCells: new Set(this.selectedCells),
+      newlyCrossedCells: new Set(this.newlyCrossedCells),
+      selectedBombScribbles: new Set(this.selectedBombScribbles),
+      scoredCrossedCells: new Set(this.scoredCrossedCells),
+      scoredScribbledBombs: new Set(this.scoredScribbledBombs),
+      flagPositionsByColor: { ...this.flagPositionsByColor },
 
-    // Game state
-    isEndOfTurn: this.isEndOfTurn,
-    showEndOfTurnPopup: this.showEndOfTurnPopup,
-    gameFinished: this.gameFinished,
+      // Game state
+      turnPhase: this.turnPhase,
+      showEndOfTurnPopup: this.showEndOfTurnPopup,
+      gameFinished: this.gameFinished,
 
-    // Player and round state
-    currentPlayerIndex: this.currentPlayerIndex,
-    currentRound: this.currentRound,
-  };
-}
+      // Player and round state
+      currentPlayerIndex: this.currentPlayerIndex,
+      currentRound: this.currentRound,
+    };
+  }
 
   private restoreGameSnapshot(snapshot: GameSnapshot): void {
-  // Board state — copy collections to keep the snapshot independent.
-  this.selectedCells = new Set(snapshot.selectedCells);
-  this.newlyCrossedCells = new Set(snapshot.newlyCrossedCells);
-  this.selectedBombScribbles = new Set(snapshot.selectedBombScribbles);
-  this.scoredCrossedCells = new Set(snapshot.scoredCrossedCells);
-  this.scoredScribbledBombs = new Set(snapshot.scoredScribbledBombs);
-  this.flagPositionsByColor = { ...snapshot.flagPositionsByColor };
-  this.pendingFlagPositionsByColor = {};
+    // Board state — copy collections to keep the snapshot independent.
+    this.selectedCells = new Set(snapshot.selectedCells);
+    this.newlyCrossedCells = new Set(snapshot.newlyCrossedCells);
+    this.selectedBombScribbles = new Set(snapshot.selectedBombScribbles);
+    this.scoredCrossedCells = new Set(snapshot.scoredCrossedCells);
+    this.scoredScribbledBombs = new Set(snapshot.scoredScribbledBombs);
+    this.flagPositionsByColor = { ...snapshot.flagPositionsByColor };
+    this.pendingFlagPositionsByColor = {};
 
-  // Game state
-  this.isEndOfTurn = snapshot.isEndOfTurn;
-  this.showEndOfTurnPopup = snapshot.showEndOfTurnPopup;
-  this.gameFinished = snapshot.gameFinished;
+    // Game state
+    this.turnPhase = snapshot.turnPhase;
+    this.showEndOfTurnPopup = snapshot.showEndOfTurnPopup;
+    this.gameFinished = snapshot.gameFinished;
 
-  // Player and round state
-  this.currentPlayerIndex = snapshot.currentPlayerIndex;
-  this.currentRound = snapshot.currentRound;
-}
+    // Player and round state
+    this.currentPlayerIndex = snapshot.currentPlayerIndex;
+    this.currentRound = snapshot.currentRound;
+  }
 
   private saveUndoSnapshot(): void {
-  this.undoSnapshot = this.createGameSnapshot();
-}
+    this.undoSnapshot = this.createGameSnapshot();
+  }
 
   private undoLastAction(): void {
-  // The snapshot is nullable, so verify it exists before restoring.
-  if(!this.undoSnapshot) return;
+    // The snapshot is nullable, so verify it exists before restoring.
+    if (!this.undoSnapshot) return;
 
-  this.restoreGameSnapshot(this.undoSnapshot);
-  this.undoSnapshot = null;
-  this.saveCurrentGame();
-}
+    this.restoreGameSnapshot(this.undoSnapshot);
+    this.undoSnapshot = null;
+    this.saveCurrentGame();
+  }
 
   private saveCurrentGame(): void {
-  const gameSave: SavedGame = {
-    gameId: this.gameId,
-    playerNames: this.playerNames,
-    startingPlayerIndex: this.startingPlayerIndex,
-    gameState: this.createGameSnapshot(),
-    undoSnapshot: this.undoSnapshot,
-  };
+    const gameSave: SavedGame = {
+      gameId: this.gameId,
+      playerNames: this.playerNames,
+      startingPlayerIndex: this.startingPlayerIndex,
+      gameState: this.createGameSnapshot(),
+      undoSnapshot: this.undoSnapshot,
+    };
 
-  this.gameStorage.saveGame(gameSave);
-}
+    this.gameStorage.saveGame(gameSave);
+  }
 
   private resumeGame(): void {
-  const savedGame = this.gameStorage.loadGame();
-  if(!savedGame || savedGame.gameId !== this.gameId) {
-  return;
-}
+    const savedGame = this.gameStorage.loadGame();
+    if (!savedGame || savedGame.gameId !== this.gameId) {
+      return;
+    }
 
-this.playerSetup.setPlayers(savedGame.playerNames);
+    this.playerSetup.setPlayers(savedGame.playerNames);
 
-this.restoreGameSnapshot(savedGame.gameState);
-this.undoSnapshot = savedGame.undoSnapshot;
-this.startingPlayerIndex = savedGame.startingPlayerIndex;
+    this.restoreGameSnapshot(savedGame.gameState);
+    this.undoSnapshot = savedGame.undoSnapshot;
+    this.startingPlayerIndex = savedGame.startingPlayerIndex;
   }
 }

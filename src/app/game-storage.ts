@@ -1,6 +1,6 @@
 import { FlagPosition, SYMBOL_COLORS } from './models/board.model';
 import { Service } from '@angular/core';
-import { GameSnapshot, StoredGameSnapshot, SavedGame, StoredGame } from './models/game-state.model';
+import { GameSnapshot, StoredGameSnapshot, SavedGame, StoredGame, TURN_PHASE } from './models/game-state.model';
 import { LEVEL_CONFIGS } from './levels/level-registry';
 import { getTotalRounds } from './game-rules';
 
@@ -16,7 +16,7 @@ export class GameStorage {
       scoredCrossedCells: [...snapshot.scoredCrossedCells],
       scoredScribbledBombs: [...snapshot.scoredScribbledBombs],
       flagPositionsByColor: { ...snapshot.flagPositionsByColor },
-      isEndOfTurn: snapshot.isEndOfTurn,
+      turnPhase: snapshot.turnPhase,
       showEndOfTurnPopup: snapshot.showEndOfTurnPopup,
       gameFinished: snapshot.gameFinished,
       currentPlayerIndex: snapshot.currentPlayerIndex,
@@ -32,7 +32,7 @@ export class GameStorage {
       scoredCrossedCells: new Set(snapshot.scoredCrossedCells),
       scoredScribbledBombs: new Set(snapshot.scoredScribbledBombs),
       flagPositionsByColor: { ...snapshot.flagPositionsByColor },
-      isEndOfTurn: snapshot.isEndOfTurn,
+      turnPhase: snapshot.turnPhase,
       showEndOfTurnPopup: snapshot.showEndOfTurnPopup,
       gameFinished: snapshot.gameFinished,
       currentPlayerIndex: snapshot.currentPlayerIndex,
@@ -152,17 +152,20 @@ export class GameStorage {
       return false;
     }
 
-    if (typeof data[`isEndOfTurn`] !== 'boolean' ||
-      typeof data[`gameFinished`] !== 'boolean' ||
+    if (typeof data[`gameFinished`] !== 'boolean' ||
       typeof data['showEndOfTurnPopup'] !== 'boolean'
     ) {
+      return false;
+    }
+
+    if (!TURN_PHASE.some(validPhase => validPhase === data['turnPhase'])) {
       return false;
     }
 
     if (!this.isObject(data['flagPositionsByColor'])) {
       return false;
     }
-    
+
     if (!Object.entries(data['flagPositionsByColor'])
       .every(([color, position]) =>
         SYMBOL_COLORS.some(validColor => validColor === color) &&

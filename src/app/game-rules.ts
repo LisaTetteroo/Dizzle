@@ -22,8 +22,9 @@ export const DEFAULT_GEM_SCORING: GemScoring = {
   purple: 1,
   green: 2,
   blue: 3,
-  yellow: 0,
-  coral: 0
+  yellow: 1,
+  coral: 3,
+  pink: 2
 };
 
 export const DEFAULT_FLAG_SCORING: FlagScoring = {

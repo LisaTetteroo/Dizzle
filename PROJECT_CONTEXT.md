@@ -533,67 +533,101 @@ The following notes describe regression coverage before the current architecture
 
 ## Next steps
 
-### 1. Update and run tests
+The following tasks can be picked up independently, unless a dependency
+is mentioned.
 
-- Migrate existing gameplay and scoring tests.
-- Add coverage for rockets, planets and flags.
-- Verify Undo, Restart and player rotation.
-- Test recovery during all gameplay phases, including popup state.
-- Test incompatible and malformed saved games.
-- Verify automatic saving and provide feedback when saving fails.
-- Run the full test suite and production build.
+### 1. Complete Level 4
 
-### 2. Verify recovery on iPad
+- [ ] Verify `totalPoopScore` uses the correct scoring constant.
+- [ ] Verify `totalScore` includes poop and square scoring.
+- [ ] Verify `scoreItemCount` includes square scoring.
+- [ ] Verify the configured square cell keys.
 
-- Test switching between applications.
-- Test reopening through the iPad dock.
-- Test completely closing and reopening the application.
-- Test offline recovery in airplane mode.
-- Test recovery after restarting the iPad.
-- Verify player names, turn order, scores and board state after recovery.
+### 2. Automated testing
 
-### 3. Address playtesting feedback
+Use `DIZZLE_TEST_SCENARIOS.md` or
+`DIZZLE_TEST_SCENARIOS_TABLE.csv` as the testing backlog.
 
-- Improve colour differentiation between keys.
-- Investigate darker, colour-matched symbol outlines.
-- Improve visual feedback when a lock becomes unlocked.
-- Grey out unavailable cells during the end-of-turn phase.
-- Combine the application header and navigation to reclaim vertical space.
-- Resolve score panel scrolling on the 11-inch iPad.
-- Add an option to hide the current score.
-- Verify the one-second turn action lockout during actual gameplay.
-- Review symbol opacity once Level 2 styling is complete.
+- [ ] Rerun the existing automated test suite.
+- [ ] Complete Level 3 coverage.
+- [ ] Complete Level 4 coverage.
+- [ ] Complete the remaining coverage for existing functionality.
+- [ ] Implement tests for the level configuration resolver.
+- [ ] Implement tests for game rules and the level registry.
+- [ ] Update the test scenario inventory as tests are completed.
 
-New mechanics:
+Avoid duplicating existing test scenarios. Reuse shared testing
+patterns and parameterized tests where appropriate.
 
-#### Rockets and planets
+### 3. Turn transition
 
-- Each crossed rocket allows one planet to be crossed.
-- Rockets are interchangeable and have no fixed planet assignment.
-- Planets have no die value and cannot be selected during regular dice placement.
-- Planet crossings occur during the end-of-turn phase.
-- All required planet crossings must be completed before advancing.
-- Level 3 has one rocket and one planet.
-- Level 4 has three rockets and three planets.
+- [ ] Introduce a clear visual indication when the next player's
+      turn starts.
+- [ ] Consider a handover popup displaying the next player's name.
+- [ ] Integrate the handover into the existing turn progression.
+- [ ] Account for undo, resume, restart and game completion.
+- [ ] Extend the automated test inventory.
 
-#### Flags
+### 4. Board interaction and visual states
 
-- Flags award 10, 6, 3 or 1 point based on completion order.
-- Players completing a flag simultaneously receive the same applicable reward.
-- Flag scoring is resolved during the end-of-turn phase.
-- Required flag scoring must be completed before advancing.
-- Level 3 has one flag.
-- Level 4 has two flags.
+- [ ] Make the main phase and end-of-turn phase visually distinct.
+- [ ] Determine cell selectability based on the current game phase
+      and cell state.
+- [ ] Visually distinguish selectable from non-selectable cells.
+- [ ] Improve the appearance of locked, crossed and disabled cells.
+- [ ] Reuse existing interaction rules rather than duplicating
+      conditions in the template.
+- [ ] Extend the automated test inventory.
 
-#### End-of-turn design
+### 5. Symbol palette
 
-Continue using a single `isEndOfTurn` boolean while two phases remain sufficient.
+- [ ] Replace the current blue symbol color with the existing
+      yellow from the rocket flame (`#f8d48a`).
+- [ ] Decide on the fourth symbol color required for Level 5.
+      Current candidate: muted coral red (`#df8580`).
+- [ ] Determine the gem shape for the fourth color.
+- [ ] Update symbol color definitions, models, scoring configuration,
+      level configurations and storage validation where necessary.
+- [ ] Update affected automated tests.
 
-- Regular turn covers dice placement and cell selection.
-- End of turn covers bomb scribbling, planet crossings and flag scoring.
-- Advance only when all mandatory actions have been resolved.
+Keep game-symbol colors visually distinct from interface colors.
 
-Extend snapshots, storage validation, Undo and Restart when introducing new mutable game state.
+### 6. Score panel
+
+- [ ] Display the achievable points for incomplete scoring groups.
+- [ ] Keep achievable and earned points visually distinguishable.
+- [ ] Maintain the responsive calculation layout.
+- [ ] Reuse the same score breakdown for current and final scores.
+- [ ] Extend the automated test inventory.
+
+### 7. Game-over navigation
+
+- [ ] Add the option to select a different level after finishing a game.
+- [ ] Preserve the current player names and player count.
+- [ ] Allow the same or a different starting player.
+- [ ] Initialize the selected level with a clean game state.
+- [ ] Reuse existing player setup and game initialization functionality.
+- [ ] Extend the automated test inventory.
+
+### 8. Level 5 and subsequent levels
+
+Dependency: support for four symbol colors.
+
+- [ ] Identify the new game elements and scoring rules.
+- [ ] Extend the board model and game rules where necessary.
+- [ ] Create and register the level configuration.
+- [ ] Implement new gameplay mechanisms.
+- [ ] Integrate the previously designed volcano SVG.
+- [ ] Reuse the existing scribble shape for lava, using a red color.
+- [ ] Update game state and persistence if new state is required.
+- [ ] Add new scoring and visual elements.
+- [ ] Extend the automated test inventory.
+
+### 9. Finalization
+
+- [ ] Rerun the complete automated test suite.
+- [ ] Build and deploy.
+- [ ] Update project context and create a new checkpoint.
 
 ## Known follow-ups and risks
 
@@ -635,7 +669,71 @@ Reference links were previously supplied; availability and rule details have not
 
 # Checkpoints
 
-## Latest checkpoint – 26 December 2026
+## Checkpoint — 26 December 2026 (end of day)
+
+### Completed
+
+- All 92 existing automated tests passed before Level 4 development.
+- Level 4 configuration created and registered.
+- Poop scoring implemented.
+- Square scoring implemented, including score calculations and visual board outlines.
+- Level configuration resolver updated:
+  - Missing scoring arrays default to empty arrays.
+  - Square cell keys resolve to positioned board cells.
+  - Square outline dimensions and positions are derived from resolved cells.
+- Board padding and square outline styling adjusted.
+- Production build and deployment succeeded.
+
+### Playtesting
+
+Levels 3 and 4 were playtested successfully.
+
+Gameplay worked as intended. Several interface improvements were identified.
+
+### Interface improvements needed
+
+- Make player transitions more noticeable, potentially using a popup
+  displaying the next player.
+- Visually distinguish the main phase from the end-of-turn phase.
+- Visually disable cells that cannot be selected during the current phase.
+- Improve the appearance of disabled and locked cells.
+- Display achievable scoring points, even when not yet earned.
+- Allow starting a different level from the game-over popup, preserving
+  the players and allowing selection of the starting player.
+
+### Symbol design
+
+- Replace blue game symbols with an existing yellow from the palette,
+  retaining blue for interface elements.
+- Introduce a fourth symbol color for Level 5.
+  A muted coral red is preferred for better visual distinction.
+- Volcano SVG designed for future levels.
+- Existing scribble SVG can be reused for lava, with a red color.
+- Volcano and lava gameplay are not yet implemented.
+
+### Testing status
+
+- Last confirmed automated test result: 92/92 passed.
+- The full automated suite has not been rerun since Level 4 development.
+- Complete test scenario inventory created and stored separately:
+  - DIZZLE_TEST_SCENARIOS.md
+  - DIZZLE_TEST_SCENARIOS_TABLE.csv
+- The inventory covers existing and outstanding tests, grouped by
+  test file and feature.
+
+### Outstanding work
+
+- Verify scoring issues identified during the source review:
+  - Poop scoring uses the correct point constant.
+  - Total score includes poop and square scoring.
+  - Score item count includes square scoring.
+  - All configured square cell keys are correct.
+- Write the outstanding automated tests.
+- Implement playtest-driven interface improvements.
+- Expand the symbol palette.
+- Continue with Level 5 and subsequent levels.
+
+## checkpoint – 26 December 2026
 
 ### Game test migration
 

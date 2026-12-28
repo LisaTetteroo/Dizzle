@@ -1,21 +1,22 @@
 import { Component, input, computed } from '@angular/core';
 import { SymbolColor, CellSymbol as BoardCellSymbol } from '../models/board.model';
 
-const GEM_SHAPES: Record<SymbolColor, 'diamond' | 'rhombus' | 'octagon' | 'NA'> = {
+const GEM_SHAPES: Record<SymbolColor, 'diamond' | 'rhombus' | 'octagon'> = {
   purple: 'rhombus',
   green: 'octagon',
   blue: 'diamond',
-  yellow: 'NA',
-  coral: 'NA'
-
+  yellow: 'rhombus',
+  coral: 'diamond',
+  pink: 'octagon'
 };
 
 const SYMBOL_COLORS: Record<SymbolColor, string> = {
   blue: '#64acd6',
   green: '#91cda8',
   purple: '#a88cdb',
-  yellow:'#f8d48a',
-  coral: '#df8580'
+  yellow: '#f8d48a',
+  coral: '#df8580',
+  pink: '#edb1d8'
 };
 
 @Component({
@@ -31,7 +32,7 @@ export class CellSymbol {
   >();
 
   color = input<string>('#64acd6');
-  shape = input<'diamond' | 'rhombus' | 'octagon' | 'NA'>('diamond');
+  shape = input<'diamond' | 'rhombus' | 'octagon'>('diamond');
   arrowDirection = input<'left' | 'right' | 'up' | 'down'>('right');
   points = input<number | null>(null);
   textColor = input<string>('#19384e');

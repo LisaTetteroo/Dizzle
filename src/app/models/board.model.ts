@@ -17,7 +17,7 @@ export type FixedSymbol = 'bomb'
 
 export type CellSymbol = ConfigurableSymbol | FixedSymbol;
 
-export const SYMBOL_COLORS = ['blue', 'green', 'purple', 'yellow', 'coral'] as const;
+export const SYMBOL_COLORS = ['blue', 'green', 'purple', 'yellow', 'coral', 'pink'] as const;
 
 export type SymbolColor = typeof SYMBOL_COLORS[number];
 
@@ -46,7 +46,7 @@ export interface FixedSymbolDieCell {
 }
 
 export interface FixedSymbolCell {
-  symbol: 'planet' | 'cross';
+  symbol: 'planet' | 'cross' | 'volcano';
   dieValue?: never;
   color?: never;
 }

@@ -111,6 +111,26 @@
                 </svg>
               }
 
+              @if (selectedLavaScribble === cell.key || commitedLavaScribbles.has(cell.key)) {
+                <svg class="scribble-overlay" viewBox="0 0 100 100">
+                  <path
+                    d="M 18 34
+                            C 44 2 96 16 77 40
+                            S 9 65 21 79
+                            S 96 65 82 32
+                            S 11 14 19 44
+                            S 85 91 81 63
+                            S 12 38 27 22
+                            S 90 43 63 77"
+                    fill="none"
+                    stroke= "#c85a45"
+                    stroke-width="4.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              }
+
               @if (cell.symbol && cell.symbol !== 'cross') {
                 <span class="cell-symbol" [style.opacity]="cell.dieValue === undefined ? 0.8 : 0.3">
                   <app-cell-symbol
@@ -214,7 +234,7 @@
         [disabled]="isTurnActionBlocked"
         (click)="onTurnButtonClick()"
       >
-        {{ isEndOfTurn ? 'Finish turn' : 'Lock in dice' }}
+        {{ turnPhase === 'start' ? 'Start turn' : isEndOfTurn ? 'Finish turn' : 'Lock in dice' }}
       </button>
     </aside>
   </div>
