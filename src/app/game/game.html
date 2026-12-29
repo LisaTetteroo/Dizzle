@@ -3,19 +3,61 @@
     <!-- Left column -->
     <section class="board-section">
       <!-- Round tracker -->
-      <div class="round-tracker">
-        <span class="round-label">Round</span>
-
-        @for (marker of roundMarkers; track $index; let i = $index) {
-          <div
-            class="round-marker"
-            [class.active]="marker === '/'"
-            [class.completed]="marker === 'X'"
+      <div
+        class="turn-header"
+        [class.end-of-turn]="isEndOfTurn"
+        [class.start-of-turn]="isStartOfTurn"
+      >
+        <div class="round-tracker">
+          <span
+            class="round-label"
+            [class.end-of-turn]="isEndOfTurn"
+            [class.start-of-turn]="isStartOfTurn"
           >
-            @if (marker === 'X') {
-              <span class="round-check">✓</span>
-            } @else {
-              <span class="round-number">{{ i + 1 }}</span>
+            Round
+          </span>
+
+          @for (marker of roundMarkers; track $index; let i = $index) {
+            <div
+              class="round-marker"
+              [class.end-of-turn]="isEndOfTurn"
+              [class.start-of-turn]="isStartOfTurn"
+              [class.active]="marker === '/'"
+              [class.completed]="marker === 'X'"
+            >
+              @if (marker === 'X') {
+                <span class="round-check">✓</span>
+              } @else {
+                <span class="round-number">{{ i + 1 }}</span>
+              }
+            </div>
+          }
+        </div>
+        @if (isEndOfTurn) {
+          <div class="end-of-turn-actions">
+            @if (hasBombs) {
+              <div class="turn-action">
+                <div class="board-cell crossed">
+                  <app-cell-symbol type="bomb"></app-cell-symbol>
+                  <span class="cross-overlay"></span>
+                </div>
+                <strong [style.opacity]="newlyCrossedBombsCount === 0 ? 0.4 : 1">{{
+                  newlyCrossedBombsCount
+                }}</strong>
+              </div>
+            }
+
+            @if (newlyCrossedRockets.length > 0) {
+              <div class="turn-action">
+                <div class="board-cell crossed">
+                  <app-cell-symbol type="rocket"></app-cell-symbol>
+                  <span class="cross-overlay"></span>
+                </div>
+                <strong
+                  [style.opacity]="newlyCrossedBombsCount - selectedCells.size === 0 ? 0.4 : 1"
+                  >{{ newlyCrossedRockets.length - selectedCells.size }}</strong
+                >
+              </div>
             }
           </div>
         }
@@ -63,9 +105,15 @@
               "
               [class.scribble-pending]="selectedBombScribbles.has(cell.key)"
               [class.locked]="cell.symbol === 'lock' && !isLockUnlocked(cell.color)"
+              [class.newCrossedBomb]="isNewlyCrossedBomb(cell)"
+              [class.start-of-turn]="isStartOfTurn && (commitedLavaScribbles.has(cell.key) || cell.symbol === 'volcano')"
             >
               @if (cell.dieValue !== undefined) {
-                <svg class="die-face" viewBox="0 0 100 100">
+                <svg
+                  class="die-face"
+                  [class.newCrossedBomb]="isNewlyCrossedBomb(cell)"
+                  viewBox="0 0 100 100"
+                >
                   @if (cell.dieValue >= 2) {
                     <circle cx="27" cy="27" r="8.5" />
                     <circle cx="73" cy="73" r="8.5" />
@@ -123,7 +171,7 @@
                             S 12 38 27 22
                             S 90 43 63 77"
                     fill="none"
-                    stroke= "#c85a45"
+                    stroke="#c85a45"
                     stroke-width="4.5"
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -132,7 +180,10 @@
               }
 
               @if (cell.symbol && cell.symbol !== 'cross') {
-                <span class="cell-symbol" [style.opacity]="cell.dieValue === undefined ? 0.8 : 0.3">
+                <span
+                  class="cell-symbol"
+                  [style.opacity]="cell.dieValue === undefined ? 0.8 : 0.35"
+                >
                   <app-cell-symbol
                     [type]="cell.symbol"
                     [symbolColor]="cell.color ?? null"
@@ -151,8 +202,7 @@
               [style.grid-column-start]="square.startColumn + 1"
               [style.grid-row-end]="'span ' + square.rowCount"
               [style.grid-column-end]="'span ' + square.columnCount"
-            >
-          </div>
+            ></div>
           }
 
           <!-- Column scores -->
@@ -230,6 +280,7 @@
       <!-- Turn action -->
       <button
         class="finish-turn-button"
+        [class.turn-button-start]="isStartOfTurn"
         [class.bomb-check-button]="isEndOfTurn"
         [disabled]="isTurnActionBlocked"
         (click)="onTurnButtonClick()"
@@ -390,7 +441,7 @@
     <div class="score-item">
       <span class="score-description">
         <app-cell-symbol type="gem" [symbolColor]="color"> </app-cell-symbol>
-        <span>{{ gemCountByColor(color) }} × {{ gemScoring[color] }}</span>
+        <span class="calc-points">{{ gemCountByColor(color) }} × {{ gemScoring[color] }}</span>
       </span>
       <strong>{{ gemScoreByColor(color) }}</strong>
     </div>
@@ -400,7 +451,7 @@
     <div class="score-item">
       <span class="score-description">
         <app-cell-symbol type="bomb"></app-cell-symbol>
-        <span>{{ scoredScribbledBombs.size }} × {{ bombPoints }}</span>
+        <span class="calc-points">{{ scoredScribbledBombs.size }} × {{ bombPoints }}</span>
       </span>
       <strong>{{ totalBombScore }}</strong>
     </div>
@@ -410,7 +461,7 @@
     <div class="score-item">
       <span class="score-description">
         <app-cell-symbol type="poop"></app-cell-symbol>
-        <span>{{ scoredPoop.length }} × {{ poopPoints }}</span>
+        <span class="calc-points">{{ scoredPoop.length }} × {{ poopPoints }}</span>
       </span>
       <strong>{{ totalPoopScore }}</strong>
     </div>
@@ -426,7 +477,9 @@
           [symbolColor]="set.color"
           [puzzleAmount]="set.amount"
         ></app-cell-symbol>
-        <span>{{ scoredPuzzleCellCountByColor(set.color) }} / {{ set.amount }}</span>
+        <span class="calc-points"
+          >{{ scoredPuzzleCellCountByColor(set.color) }} / {{ set.amount }}</span
+        >
       </span>
       <strong>{{ puzzleSetScoreByColor(set.color) }}</strong>
     </div>
@@ -437,8 +490,20 @@
     <div class="score-item">
       <span class="score-description">
         <app-cell-symbol type="flag" [symbolColor]="color"> </app-cell-symbol>
-        <span>position: {{ flagPositionsByColor[color] ?? '-' }}</span>
+        @if (flagPositionsByColor[color] !== undefined) {
+          <span class="calc-points">Position: {{ flagPositionsByColor[color] }}</span>
+        } @else {
+          <span class="calc-points">
+            @for (position of availableFlagPositions; track position) {
+              @if (playerNames.length === 2) {
+                {{ flagPositionLabels[position] }}:
+              }
+              {{ flagScoring[position] }}{{ $last ? '' : playerNames.length === 2 ? ', ' : ' - ' }}
+            }
+          </span>
+        }
       </span>
+
       <strong>{{ flagScoreByColor(color) }}</strong>
     </div>
   }
@@ -447,13 +512,17 @@
     <div class="score-item">
       <span class="score-description">
         <app-cell-symbol type="square"> </app-cell-symbol>
-        <span class="score-calculation">
+        <span>
           @for (term of squareScoreCalculation; track $index) {
             <span class="score-term">
               @if (!$first) {
                 +
               }
               {{ term }}
+            </span>
+          } @empty {
+            <span class="calc-points">
+              {{ squareScoring[0].points }}
             </span>
           }
         </span>

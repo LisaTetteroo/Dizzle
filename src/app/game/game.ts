@@ -1,3 +1,4 @@
+import { filter } from 'rxjs';
 import { TurnPhase } from './../models/game-state.model';
 import { SquareScoring } from './../models/board.model';
 import { Component, inject, signal } from '@angular/core';
@@ -66,6 +67,7 @@ export class Game {
   readonly flagColors = this.levelConfig.flagColors;
   readonly bombPoints = BOMB_POINTS;
   readonly poopPoints = POOP_POINTS;
+  readonly flagPositions = FLAG_POSITIONS;
 
   readonly flagPositionLabels: Record<FlagPosition, string> = {
     1: '1st',
@@ -316,6 +318,10 @@ export class Game {
     );
   }
 
+  get newlyCrossedBombsCount(): number {
+   return this.boardCells.filter(cell => this.newlyCrossedCells.has(cell.key) && this.isNewlyCrossedBomb(cell)).length
+  }
+
   get totalBombScore(): number {
     return this.scoredScribbledBombs.size * BOMB_POINTS;
   }
@@ -473,9 +479,9 @@ export class Game {
     this.saveCurrentGame();
   }
 
-  /* =========================
-     Board interaction methods
-     ========================= */
+  /* ==================================
+     Board interaction and cell methods
+     ================================== */
 
   protected onBoardCellTap(cell: PositionedBoardCell): void {
     if (
@@ -544,6 +550,10 @@ export class Game {
     return this.boardCells.some(
       (cell) => cell.symbol === 'key' && cell.color === color && this.scoredCrossedCells.has(cell.key),
     );
+  }
+
+  protected isNewlyCrossedBomb(cell: PositionedBoardCell): boolean {
+    return this.newlyCrossedCells.has(cell.key) && cell.symbol === 'bomb';
   }
 
   private toggleSetEntry(set: Set<string>, key: string): Set<string> {
@@ -703,6 +713,7 @@ export class Game {
     } else {
       this.currentPlayerIndex++;
     }
+    this.startTurn();
   }
 
   /* =========================

@@ -533,25 +533,99 @@ The following notes describe regression coverage before the current architecture
 
 ## Next steps
 
-The following tasks can be picked up independently, unless a dependency
-is mentioned.
+Updated: 2026-12-29
 
-### 1. Complete Level 4
+Project restructuring has the highest priority and should be completed
+before introducing additional features or games.
 
-- [ ] Verify `totalPoopScore` uses the correct scoring constant.
-- [ ] Verify `totalScore` includes poop and square scoring.
-- [ ] Verify `scoreItemCount` includes square scoring.
-- [ ] Verify the configured square cell keys.
+### 1. Project restructuring
 
-### 2. Automated testing
+Prepare the application to support multiple dice games and scorecards.
+
+- [ ] Review the previously proposed folder structure.
+- [ ] Separate shared functionality from Dizzle-specific functionality.
+- [ ] Introduce a shared game selection screen.
+- [ ] Support multiple games, each with its own levels or scorecards.
+- [ ] Review routing, player setup, game initialization and persistence.
+- [ ] Preserve existing Dizzle functionality during restructuring.
+- [ ] Resolve affected imports and update existing tests.
+
+Avoid introducing unnecessary abstractions. Shared functionality should
+be extracted based on actual responsibilities and requirements.
+
+### 2. Player setup and game navigation
+
+- [ ] Allow users to enter player names without specifying turn order.
+- [ ] Select the starting player when starting a game.
+- [ ] Preserve player names when switching games or levels.
+- [ ] Allow the same or a different starting player when restarting.
+- [ ] Improve game-over navigation.
+- [ ] Initialize new games with a clean game state.
+- [ ] Reuse existing player setup and initialization functionality.
+
+### 3. Turn progression and player feedback
+
+- [ ] Always display an end-of-turn popup indicating the next player.
+- [ ] Integrate player handover into the existing turn progression.
+- [ ] Include previously assigned flag positions in the popup for
+      reference by other players.
+- [ ] Retain mandatory position selection for newly crossed flags.
+- [ ] Display the current turn number within the round
+      (e.g. Turn 2 / 4).
+- [ ] Account for undo, resume, restart and game completion.
+- [ ] Extend the automated test inventory.
+
+### 4. Shared color palette
+
+Centralize application and symbol colors in global CSS custom properties.
+
+- [ ] Review the existing color inventory.
+- [ ] Define a shared base palette for all six symbol colors.
+- [ ] Generate reusable shades using HSL-based adjustments.
+- [ ] Adjust saturation and lightness independently where appropriate.
+- [ ] Preserve sufficient saturation for borders, crosses and text.
+- [ ] Explore replacing pink with an orange hue.
+- [ ] Ensure symbol colors remain distinguishable at reduced opacity.
+- [ ] Derive turn phase palettes from the shared symbol colors:
+  - Start phase: coral.
+  - Main phase: blue.
+  - End phase: yellow/orange.
+- [ ] Introduce semantic CSS variables for interface elements and states.
+- [ ] Make palette values accessible to CSS, HTML and SVG symbols.
+- [ ] Replace existing hardcoded colors with shared variables.
+- [ ] Preserve illustration-specific colors where appropriate.
+
+Changing a base color should automatically update its derived shades.
+Avoid maintaining separate, unrelated hex values for each UI state.
+
+### 5. Board interaction and visual states
+
+- [ ] Explore phase-specific board styling that matches the header
+      and turn action button.
+- [ ] Maintain clear visual distinctions between turn phases.
+- [ ] Determine cell selectability based on the current phase
+      and cell state.
+- [ ] Visually distinguish selectable from non-selectable cells.
+- [ ] Review the appearance of locked, crossed and disabled cells.
+- [ ] Reuse existing interaction rules rather than duplicating
+      conditions in the template.
+- [ ] Maintain sufficient contrast between dice pips, symbols,
+      crosses and cell backgrounds.
+
+### 6. Automated testing
 
 Use `DIZZLE_TEST_SCENARIOS.md` or
 `DIZZLE_TEST_SCENARIOS_TABLE.csv` as the testing backlog.
 
 - [ ] Rerun the existing automated test suite.
-- [ ] Complete Level 3 coverage.
-- [ ] Complete Level 4 coverage.
-- [ ] Complete the remaining coverage for existing functionality.
+- [ ] Update tests affected by restructuring.
+- [ ] Complete remaining Level 3 and Level 4 coverage.
+- [ ] Verify poop and square scoring, including total score,
+      score item count and square cell configuration.
+- [ ] Extend coverage to Levels 5–7.
+- [ ] Test all turn phases and phase transitions.
+- [ ] Test flag scoring and player handover popups.
+- [ ] Verify undo and persistence across all phases and popups.
 - [ ] Implement tests for the level configuration resolver.
 - [ ] Implement tests for game rules and the level registry.
 - [ ] Update the test scenario inventory as tests are completed.
@@ -559,106 +633,138 @@ Use `DIZZLE_TEST_SCENARIOS.md` or
 Avoid duplicating existing test scenarios. Reuse shared testing
 patterns and parameterized tests where appropriate.
 
-### 3. Turn transition
+### 7. User testing and playtesting
 
-- [ ] Introduce a clear visual indication when the next player's
-      turn starts.
-- [ ] Consider a handover popup displaying the next player's name.
-- [ ] Integrate the handover into the existing turn progression.
-- [ ] Account for undo, resume, restart and game completion.
-- [ ] Extend the automated test inventory.
+Levels 5 and 6 have been playtested and the identified issues
+have been addressed.
 
-### 4. Board interaction and visual states
+Save/resume and undo are currently working but require further
+verification across different gameplay scenarios.
 
-- [ ] Make the main phase and end-of-turn phase visually distinct.
-- [ ] Determine cell selectability based on the current game phase
-      and cell state.
-- [ ] Visually distinguish selectable from non-selectable cells.
-- [ ] Improve the appearance of locked, crossed and disabled cells.
-- [ ] Reuse existing interaction rules rather than duplicating
-      conditions in the template.
-- [ ] Extend the automated test inventory.
+- [ ] Playtest Level 7, particularly lava scribbles and
+      start-of-turn functionality.
+- [ ] Verify save/resume during different turn phases.
+- [ ] Verify save/resume while popups are open.
+- [ ] Verify undo, restart and game completion.
+- [ ] Test multiplayer turn order and player handover.
+- [ ] Verify the interface on both target iPad screen sizes.
+- [ ] Collect feedback from users and address identified issues.
 
-### 5. Symbol palette
+### 8. Additional games and levels
 
-- [ ] Replace the current blue symbol color with the existing
-      yellow from the rocket flame (`#f8d48a`).
-- [ ] Decide on the fourth symbol color required for Level 5.
-      Current candidate: muted coral red (`#df8580`).
-- [ ] Determine the gem shape for the fourth color.
-- [ ] Update symbol color definitions, models, scoring configuration,
-      level configurations and storage validation where necessary.
-- [ ] Update affected automated tests.
+Dependency: completion of project restructuring.
 
-Keep game-symbol colors visually distinct from interface colors.
+- [ ] Add Chili Dice as the second supported game.
+- [ ] Identify game-specific models, scoring and gameplay requirements.
+- [ ] Reuse shared functionality where appropriate.
+- [ ] Add remaining Dizzle levels and their required mechanics.
+- [ ] Extend automated tests when introducing new functionality.
 
-### 6. Score panel
+### 9. Project documentation
 
-- [ ] Display the achievable points for incomplete scoring groups.
-- [ ] Keep achievable and earned points visually distinguishable.
-- [ ] Maintain the responsive calculation layout.
-- [ ] Reuse the same score breakdown for current and final scores.
-- [ ] Extend the automated test inventory.
+Create proper documentation to support future development and
+the implementation of additional games.
 
-### 7. Game-over navigation
+- [ ] Document project structure and architectural decisions.
+- [ ] Document shared and game-specific responsibilities.
+- [ ] Document how to register a new game or level.
+- [ ] Document game configuration and scoring.
+- [ ] Document turn progression and state management.
+- [ ] Document persistence and undo functionality.
+- [ ] Document the shared color palette and UI conventions.
+- [ ] Document testing and deployment procedures.
+- [ ] Remove or update outdated documentation.
 
-- [ ] Add the option to select a different level after finishing a game.
-- [ ] Preserve the current player names and player count.
-- [ ] Allow the same or a different starting player.
-- [ ] Initialize the selected level with a clean game state.
-- [ ] Reuse existing player setup and game initialization functionality.
-- [ ] Extend the automated test inventory.
-
-### 8. Level 5 and subsequent levels
-
-Dependency: support for four symbol colors.
-
-- [ ] Identify the new game elements and scoring rules.
-- [ ] Extend the board model and game rules where necessary.
-- [ ] Create and register the level configuration.
-- [ ] Implement new gameplay mechanisms.
-- [ ] Integrate the previously designed volcano SVG.
-- [ ] Reuse the existing scribble shape for lava, using a red color.
-- [ ] Update game state and persistence if new state is required.
-- [ ] Add new scoring and visual elements.
-- [ ] Extend the automated test inventory.
-
-### 9. Finalization
+### 10. Finalization
 
 - [ ] Rerun the complete automated test suite.
 - [ ] Build and deploy.
-- [ ] Update project context and create a new checkpoint.
+- [ ] Update the project context and create a new checkpoint.
 
-## Known follow-ups and risks
+## Known follow-ups and risks## Known follow-ups and risks
 
 ### Technical maintenance
 
-- Review remaining comments, test descriptions and naming after renaming `isBombCheckMode` to `isEndOfTurn`.
+- Review remaining comments, test descriptions and naming following
+  the introduction of `turnPhase`.
 - Update outdated references to the 500 ms action lock.
-- Review existing injected dependencies for the readonly convention.
+- Review injected dependencies for consistency with the readonly
+  convention.
 - Address GitHub Actions Node.js 20 deprecation warnings.
-- Consider saved-game format versioning when introducing additional mechanics.
+- Remove unused CSS classes, properties and methods.
+
+### Architecture and restructuring
+
+- Distinguish shared application functionality from game-specific
+  functionality.
+- Avoid coupling player setup, routing and persistence to Dizzle.
+- Ensure game and level identifiers remain unambiguous when multiple
+  games are supported.
+- Avoid premature abstractions that complicate existing functionality.
+- Preserve working functionality throughout restructuring.
 
 ### Validation and recovery
 
-- Cell key validity and consistency between stored collections are not yet fully validated.
+- Cell key validity and consistency between stored collections are
+  not yet fully validated.
+- Consider saved-game format versioning.
+- Review saved-game compatibility when introducing multiple games.
 - Browser storage can be unavailable or cleared by the operating system.
-- Verify recovery when a saved game is missing, invalid or belongs to a different level.
-- Verify that the restart player picker is consistent with the restored starting player.
-- Verify recovery while the end-of-turn popup is open.
-- Test Undo after game completion.
-- Verify that automatic turn progression saves the final resulting state.
+- Verify recovery when a saved game is missing, invalid or belongs
+  to a different game or level.
+- Verify recovery during all turn phases and gameplay popups.
+- Verify that automatic turn progression saves the final resulting
+  state.
+- Verify that restarting and resuming preserve the correct starting
+  player.
+- Test undo after game completion.
+
+Save/resume and undo are currently functioning, but successful
+playtesting does not establish coverage of every possible game state.
+
+### Turn progression
+
+- Ensure the new player handover popup does not introduce additional
+  turn advancement or scoring actions.
+- Account for mandatory flag position selection before advancing.
+- Ensure popup visibility, turn phase and button lockout remain
+  separate responsibilities.
+- Verify automatic phase skipping when no actions are required.
 
 ### Level configuration
 
-- A nonempty row match can still omit a required column if its configured cell is missing.
-- Validate configured coordinates, gem values, puzzle counts, unique puzzle colours and matching key/lock colours.
+- A nonempty row match can still omit a required column if its
+  configured cell is missing.
+- Validate configured coordinates, gem values, puzzle counts,
+  unique puzzle colors and matching key/lock colors.
 - Unknown route IDs currently throw. Consider a user-facing fallback.
-- Level 6 appears to contain only row bonuses.
+- Verify Level 7 lava and start-of-turn functionality.
 - Level 8 may require separate end-of-game scoring.
 - Keep one total until a distinct calculation is needed.
 
-Optional future improvements include placement assistance and stricter board-cell types.
+### Shared color palette and visual consistency
+
+- Ensure symbol colors remain distinguishable at reduced opacity.
+- Preserve sufficient contrast between dice pips, symbols,
+  backgrounds and overlays.
+- Verify that replacing pink with orange does not make existing
+  symbol colors difficult to distinguish.
+- Verify that CSS color calculations render correctly on the
+  target iPads.
+- Keep palette definitions centralized, including SVG symbol colors.
+- Avoid duplicating interaction rules solely for visual styling.
+
+### Testing
+
+- Existing tests may contain outdated assumptions about turn phases,
+  game state and snapshot structures.
+- Previous passing test results do not establish that the current
+  implementation works after restructuring.
+- Continue combining automated regression testing with real-world
+  playtesting.
+
+Optional future improvements include placement assistance and
+stricter board-cell types.
 
 ## Reference material
 
@@ -668,6 +774,8 @@ Optional future improvements include placement assistance and stricter board-cel
 Reference links were previously supplied; availability and rule details have not been reverified for this checkpoint.
 
 # Checkpoints
+
+
 
 ## Checkpoint — 26 December 2026 (end of day)
 

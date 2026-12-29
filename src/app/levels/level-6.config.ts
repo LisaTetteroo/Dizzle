@@ -18,7 +18,7 @@ const boardRows: (BoardCell | null)[][] = [
     { dieValue: 3 },
     { dieValue: 4 },
     { dieValue: 5 },
-    { dieValue: 6, symbol: 'key', color: 'blue'}
+    { dieValue: 6, symbol: 'key', color: 'yellow'}
   ],
   [
     { dieValue: 1 },
@@ -77,11 +77,11 @@ const boardRows: (BoardCell | null)[][] = [
     { dieValue: 3, symbol: 'bomb'  },
     { dieValue: 2, symbol: 'bomb'  },
     null,
-    { dieValue: 2, symbol: 'gem', color: 'green' },
+    { dieValue: 6, symbol: 'gem', color: 'green' },
     { dieValue: 6, symbol: 'rocket'  },
-    { dieValue: 1, symbol: 'gem', color: 'green' },
+    { dieValue: 5, symbol: 'gem', color: 'green' },
     { dieValue: 5, symbol: 'gem', color: 'purple' },
-    { dieValue: 3, symbol: 'gem', color: 'purple' },
+    { dieValue: 4, symbol: 'gem', color: 'purple' },
   ],
   [
     { dieValue: 5, symbol: 'bomb'  },
@@ -97,7 +97,7 @@ const boardRows: (BoardCell | null)[][] = [
   ],
   [
     { dieValue: 6, symbol: 'bomb'  },
-    { dieValue: 2, symbol: 'lock', color: 'blue'},
+    { dieValue: 2, symbol: 'lock', color: 'yellow'},
     { dieValue: 2, symbol: 'flag', color: 'purple'},
     { dieValue: 5, symbol: 'gem', color: 'coral' },
     null,

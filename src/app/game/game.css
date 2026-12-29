@@ -25,18 +25,6 @@
   gap: 12px;
 }
 
-/*
-.game-header {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.game-header h1 {
-    margin: 0;
-    font-size: 22px;
-}*/
-
 .game-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
@@ -61,17 +49,33 @@
    Round tracker
    ========================= */
 
-.round-tracker {
+.turn-header {
   display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 12px;
   padding: 8px;
   background: white;
   border-radius: 10px;
   min-height: clamp(64px, 7.7vh, 80px);
   box-sizing: border-box;
+  vertical-align: auto;
+  justify-content: space-between;
   align-self: stretch;
+}
+
+.turn-header.end-of-turn {
+  background: #fff0df;
+}
+
+.turn-header.start-of-turn {
+  background: #f5c5bf;
+}
+
+.round-tracker {
+  display: flex;
+  padding-left: 16px;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
 }
 
 .round-label {
@@ -79,6 +83,14 @@
   font-weight: 650;
   color: #20354a;
   margin-right: 16px;
+}
+
+.round-label.end-of-turn {
+  color: #b66b24;
+}
+
+.round-label.start-of-turn {
+  color: #c85a45;
 }
 
 .round-number {
@@ -107,14 +119,82 @@
   color: #526c83;
 }
 
+.round-marker.start-of-turn  {
+  background: white;
+  color: #c85a45;
+}
+
+.round-marker.end-of-turn {
+  background: white;
+  color: #b66b24;
+}
+
 .round-marker.active {
   background: #24618a;
+  color: white;
+}
+
+.round-marker.end-of-turn.active {
+  background: #b66b24;
+  color: white;
+}
+
+.round-marker.start-of-turn.active {
+background: #c85a45;
   color: white;
 }
 
 .round-marker.completed {
   background: #cce4f7;
   color: #24618a;
+}
+
+.round-marker.end-of-turn.completed {
+  background: #e9c97e;
+  color: white;
+}
+
+.round-marker.start-of-turn.completed {
+background: #df8580;
+  color: white;
+}
+
+.end-of-turn-actions {
+  display: flex;
+  padding-right: 16px;
+  align-items: center;
+  gap: 32px;
+}
+
+.turn-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 26px;
+}
+
+.turn-action .board-cell {
+  width: 48px;
+  height: 48px;
+  background: #fff8dc;
+  border-color: #d9ad45;
+  cursor: default;
+}
+
+.turn-action app-cell-symbol {
+  width: 90%;
+  height: 90%;
+}
+
+.turn-action .cross-overlay::before,
+.turn-action .cross-overlay::after {
+  background: #d9ad45;
+  height: 8%;
+}
+
+.turn-action strong {
+padding: 0 4px;
+  color: #b66b24;
 }
 
 /* =========================
@@ -148,25 +228,18 @@
   --effective-columns: calc(var(--columns) - 2 + var(--left-column-scale) + var(--right-column-scale));
   --effective-rows: calc(var(--rows) - 1 + var(--bottom-row-scale));
 
-  --cell-size: min(
-    calc((100cqw - var(--horizontal-space)) / var(--effective-columns)),
-    calc((100cqh - var(--vertical-space)) / var(--effective-rows))
-  );
+  --cell-size: min(calc((100cqw - var(--horizontal-space)) / var(--effective-columns)),
+      calc((100cqh - var(--vertical-space)) / var(--effective-rows)));
 
   grid-template-columns:
-    calc(var(--left-column-scale) * var(--cell-size))
-    repeat(calc(var(--columns) - 2), var(--cell-size))
-    calc(var(--right-column-scale) * var(--cell-size));
+    calc(var(--left-column-scale) * var(--cell-size)) repeat(calc(var(--columns) - 2), var(--cell-size)) calc(var(--right-column-scale) * var(--cell-size));
 
   grid-template-rows:
-    repeat(calc(var(--rows) - 1), var(--cell-size))
-    calc(var(--bottom-row-scale) * var(--cell-size));
+    repeat(calc(var(--rows) - 1), var(--cell-size)) calc(var(--bottom-row-scale) * var(--cell-size));
 
   gap: var(--gap);
   padding:
-    calc(var(--padding) + var(--vertical-offset))
-    var(--padding)
-    calc(var(--padding) - var(--vertical-offset));
+    calc(var(--padding) + var(--vertical-offset)) var(--padding) calc(var(--padding) - var(--vertical-offset));
 
   box-sizing: border-box;
 }
@@ -202,7 +275,7 @@
 }
 
 .board-cell.selected {
-  background: #a6d4f5;
+  background: #a5d2ec;
   border-color: #24618a;
   box-shadow: inset 0 0 0 2px #24618a;
 }
@@ -212,6 +285,16 @@
 .board-cell.locked {
   background: #e0eff9;
   border-color: #9abfd9;
+}
+
+.board-cell.newCrossedBomb {
+  background: #fff8dc;
+  border-color: #d9ad45;
+}
+
+.board-cell.start-of-turn {
+  background: #fbe8e6;
+  border-color: #df8580;
 }
 
 .board-cell.scribble-pending {
@@ -226,10 +309,15 @@
   height: 100%;
   position: relative;
   z-index: 1;
-  fill: none;
-  stroke: #24618a;
-  stroke-width: 2.8;
+  fill: white;
+  fill-opacity: 0.5;
+  stroke: #3079a8;
+  stroke-width: 2;
   pointer-events: none;
+}
+
+.die-face.newCrossedBomb {
+  stroke: #b66b24;
 }
 
 .board-cell.selected .die-face {
@@ -266,6 +354,11 @@
   height: 6%;
   background: #24618a;
   border-radius: 999px;
+}
+
+.board-cell.newCrossedBomb .cross-overlay::before,
+.board-cell.newCrossedBomb .cross-overlay::after {
+  background: #d9ad45;
 }
 
 .cross-overlay::before {
@@ -386,6 +479,12 @@
   background: #f0f7fc;
   border-top: 1px solid #dce4ec;
   font-size: clamp(24px, calc(var(--score-icon-size) * 0.75), 34px);
+}
+
+.calc-points,
+.score-term {
+  font-size: clamp(18px, 1.7vh, 16px);
+  color: #526c83;
 }
 
 .score-panel .score-item {
@@ -533,6 +632,10 @@
 
 .finish-turn-button.bomb-check-button {
   background: #b66b24;
+}
+
+.finish-turn-button.turn-button-start {
+  background: #df8580;
 }
 
 /* =========================
