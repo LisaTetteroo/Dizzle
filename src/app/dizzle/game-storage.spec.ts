@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi, describe, beforeEach, it, expect, afterEach } from 'vitest';
 
-import { GameStorage } from './game-storage';
+import { GameStorage } from '../game-storage';
 import { SavedGame } from './models/game-state.model';
 
 

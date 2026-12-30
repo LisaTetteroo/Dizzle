@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { Game } from './game/game';
+import { Game } from './dizzle/game/game';
 import { Home } from './home/home';
 
 export const routes: Routes = [
@@ -11,6 +11,6 @@ export const routes: Routes = [
   {
     path: 'game/:id',
     loadComponent: () =>
-      import('./game/game').then(m => m.Game)
+      import('./dizzle/game/game').then(m => m.Game)
   }
 ];

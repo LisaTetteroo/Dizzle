@@ -775,7 +775,132 @@ Reference links were previously supplied; availability and rule details have not
 
 # Checkpoints
 
+## Checkpoint — 29 December 2026 (end of day)
 
+### Completed
+
+- Extended turn progression to support three phases:
+  - Start phase.
+  - Main phase.
+  - End phase.
+- Fixed turn progression by calling `startTurn()` when advancing
+  to the next turn.
+- Restored the empty-turn confirmation.
+- Verified that undo functionality works following the turn
+  progression fix.
+- Restored save/resume functionality.
+- Corrected two incorrect die values in Level 5.
+- Improved key visibility in Level 6.
+- Displayed achievable points in the score breakdown, excluding
+  row and column scoring, where points are displayed on the board.
+
+### Interface improvements
+
+- Replaced numerical die values with SVG die pips.
+- Introduced a `turn-header` containing the round tracker and
+  phase-specific information.
+- Moved the round tracker to the left of the header.
+- Added end-of-turn counters for newly crossed bombs and rockets.
+- Reused crossed-cell styling for the action counter icons.
+- Highlighted newly crossed bombs on the board.
+- Introduced phase-specific header and action button colors:
+  - Start phase: coral.
+  - Main phase: blue.
+  - End phase: yellow/orange.
+- Added visual highlighting for relevant start-of-turn cells.
+
+### Playtesting and testing status
+
+Levels 5 and 6 have been playtested. The identified functional
+and visual issues have been addressed.
+
+Save/resume and undo are currently functioning. Further testing
+is required across different phases, popups and game states.
+
+Level 7, particularly lava scribbles and start-of-turn functionality,
+still requires playtesting.
+
+No new complete automated test result has been confirmed at
+this checkpoint.
+
+### Color palette review
+
+Reviewed all current HTML and CSS source files, including
+the symbol color definitions in `cell-symbol.ts`.
+
+The review identified 51 distinct hardcoded hexadecimal colors,
+excluding dynamically calculated colors and opacity variations.
+
+Agreed direction for future styling:
+
+- Centralize application and symbol colors in global CSS properties.
+- Define base hues, saturation and lightness values.
+- Generate reusable shades using HSL-based calculations.
+- Preserve saturation when generating darker shades for outlines,
+  crosses and text.
+- Derive turn phase palettes from the existing symbol colors.
+- Introduce semantic CSS variables for interface elements and states.
+- Explore replacing pink with an orange hue.
+- Preserve illustration-specific colors where appropriate.
+- Investigate phase-specific board styling.
+
+The shared color system has not yet been implemented.
+
+### Planned architecture restructuring
+
+The application will evolve from a Dizzle-specific scorecard into
+a multi-game application, provisionally named Dice Games.
+
+The home screen should support shared player setup and selection
+of a game or scorecard.
+
+Initial supported games:
+
+- Dizzle, with multiple levels.
+- Chili Dice.
+
+Project restructuring takes priority over introducing additional
+features.
+
+#### Proposed file structure
+
+The following is a reconstructed architectural proposal.
+Exact folder and file names should be reviewed before implementation.
+
+```text
+src/
+├── app/
+│   ├── app.ts
+│   ├── app.html
+│   ├── app.css
+│   ├── app.config.ts
+│   ├── app.routes.ts
+│   │
+│   ├── home/
+│   │   ├── home.ts
+│   │   ├── home.html
+│   │   ├── home.css
+│   │   └── home.spec.ts
+│   │
+│   ├── shared/
+│   │   ├── components/
+│   │   ├── models/
+│   │   └── services/
+│   │       ├── player-setup.ts
+│   │       └── player-setup.spec.ts
+│   │
+│   └── games/
+│       ├── dizzle/
+│       │   ├── game/
+│       │   │   ├── game.ts
+│       │   │   ├── game.html
+│       │   │   ├── game.css
+│       │   │   └── game.spec.ts
+│       │   │
+│       │   ├── cell-symbol/
+│       │   ├── models/
+│       │   ├── levels/
+│       │  
 
 ## Checkpoint — 26 December 2026 (end of day)
 

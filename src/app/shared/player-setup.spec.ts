@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { PlayerSetupService } from './player-setup';
+import { PlayerSetupService } from '../player-setup';
 import { describe, beforeEach, it, expect } from 'vitest';
 
 describe('PlayerSetupService', () => {

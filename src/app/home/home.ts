@@ -2,10 +2,10 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
-import { PlayerSetupService } from '../player-setup';
-import { GameStorage } from '../game-storage';
-import { SavedGame } from '../models/game-state.model';
-import { LEVEL_CONFIGS } from '../levels/level-registry';
+import { PlayerSetupService } from '../shared/player-setup';
+import { GameStorage } from '../dizzle/game-storage';
+import { SavedGame } from '../dizzle/models/game-state.model';
+import { LEVEL_CONFIGS } from '../dizzle/levels/level-registry';
 
 
 @Component({

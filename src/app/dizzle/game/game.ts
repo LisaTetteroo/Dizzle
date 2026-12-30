@@ -1,6 +1,6 @@
 import { filter } from 'rxjs';
-import { TurnPhase } from './../models/game-state.model';
-import { SquareScoring } from './../models/board.model';
+import { TurnPhase } from '../models/game-state.model';
+import { SquareScoring } from '../models/board.model';
 import { Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,7 +18,7 @@ import { getLevelConfig } from '../levels/level-registry';
 import { resolveLevelConfig } from '../levels/level-config-resolver';
 import { BOMB_POINTS, getTotalRounds, POOP_POINTS } from '../game-rules';
 
-import { PlayerSetupService } from '../player-setup';
+import { PlayerSetupService } from '../../shared/player-setup';
 import { GameStorage } from '../game-storage';
 import { CellSymbol as CellSymbolComponent } from '../cell-symbol/cell-symbol';
 
