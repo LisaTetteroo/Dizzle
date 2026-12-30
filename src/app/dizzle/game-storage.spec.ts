@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi, describe, beforeEach, it, expect, afterEach } from 'vitest';
 
-import { GameStorage } from '../game-storage';
+import { GameStorage } from './game-storage';
 import { SavedGame } from './models/game-state.model';
 
 
@@ -82,7 +82,7 @@ describe('GameStorage', () => {
       ...game.gameState,
       selectedCells: new Set(),
       newlyCrossedCells: new Set(['1-9']),
-      isEndOfTurn: true,
+      turnPhase: 'end',
       showEndOfTurnPopup: true
     };
 
@@ -404,7 +404,7 @@ describe('GameStorage', () => {
       scoredCrossedCells: new Set(['2-1', '2-2']),
       scoredScribbledBombs: new Set(['3-2', '3-8']),
       flagPositionsByColor: {},
-      isEndOfTurn: false,
+      turnPhase: 'main',
       showEndOfTurnPopup: false,
       gameFinished: false,
       currentPlayerIndex: 1,
@@ -417,7 +417,7 @@ describe('GameStorage', () => {
       scoredCrossedCells: new Set(['2-1', '2-2']),
       scoredScribbledBombs: new Set(['3-2']),
       flagPositionsByColor: {},
-      isEndOfTurn: true,
+      turnPhase: 'end',
       showEndOfTurnPopup: false,
       gameFinished: false,
       currentPlayerIndex: 0,
@@ -438,7 +438,7 @@ function createFirstTurnGame(): SavedGame {
       scoredCrossedCells: new Set(),
       scoredScribbledBombs: new Set(),
       flagPositionsByColor: {},
-      isEndOfTurn: false,
+      turnPhase: 'main',
       showEndOfTurnPopup: false,
       gameFinished: false,
       currentPlayerIndex: 0,

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Game } from './game';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { describe, beforeEach, it, expect, vi, afterEach, test, assert } from 'vitest';
-import { LEVEL_CONFIGS } from '../../levels/level-registry';
+import { LEVEL_CONFIGS } from '../levels/level-registry';
 import type { LevelConfig } from '../models/board.model';
 
 describe('Game', () => {
@@ -185,7 +185,7 @@ describe('Game', () => {
       const index = component.boardCells.findIndex(cell => cell.key === '3-2');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const bombCell = allCells.item(index);
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
 
       // Act
       bombCell!.click();
@@ -203,7 +203,7 @@ describe('Game', () => {
       const index = component.boardCells.findIndex(cell => cell.key === '3-2');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const bombCell = allCells.item(index);
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
       component.selectedBombScribbles.add('3-2');
 
       // Act
@@ -222,7 +222,7 @@ describe('Game', () => {
       const index = component.boardCells.findIndex(cell => cell.key === '3-2');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const bombCell = allCells.item(index);
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
       component.scoredScribbledBombs.add('3-2');
 
       // Act
@@ -241,7 +241,7 @@ describe('Game', () => {
       const index = component.boardCells.findIndex(cell => cell.key === '1-3');
       const allCells = compiled.querySelectorAll<HTMLElement>('.board-cell');
       const cell = allCells.item(index);
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
 
       // Act
       cell!.click();
@@ -258,7 +258,7 @@ describe('Game', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
       component.selectedBombScribbles.add('3-2');
       component.newlyCrossedCells.add('1-3');
 
@@ -284,7 +284,7 @@ describe('Game', () => {
       // Arrange
       const compiled = fixture.nativeElement as HTMLElement;
       const finishTurnButton = compiled.querySelector<HTMLElement>('.finish-turn-button');
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
       component.currentPlayerIndex = 1;
       component.currentRound = 1;
 
@@ -626,7 +626,7 @@ describe('Game', () => {
 
       component.newlyCrossedCells.add('1-3');
       component.selectedBombScribbles.add('3-2');
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
 
       vi.useFakeTimers();
 
@@ -666,14 +666,14 @@ describe('Game', () => {
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.gameFinished = false;
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
       finishTurnButton!.click();
       fixture.detectChanges();
 
 
       // Assert
       expect(component.gameFinished).toBe(true);
-      expect(component.isEndOfTurn).toBe(false);
+      expect(component.isEndOfTurn).toBe(true);
       expect(component.currentPlayerIndex).toBe(1);
       expect(component.currentRound).toBe(component.totalRounds);
       expect(compiled.querySelector('.game-over-popup')).not.toBeNull();
@@ -689,7 +689,7 @@ describe('Game', () => {
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.gameFinished = false;
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
 
       vi.useFakeTimers();
 
@@ -731,7 +731,7 @@ describe('Game', () => {
       component.gameFinished = false;
       component.scoredCrossedCells.add('1-3');
       component.scoredScribbledBombs.add('3-2');
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.startingPlayerIndex = 1;
@@ -776,7 +776,7 @@ describe('Game', () => {
       component.gameFinished = false;
       component.scoredCrossedCells.add('1-3');
       component.scoredScribbledBombs.add('3-2');
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.startingPlayerIndex = 0;
@@ -1133,7 +1133,7 @@ describe('Game', () => {
 
       component.scoredCrossedCells.add(keyCell!.key);
       component.gameFinished = false;
-      component.isEndOfTurn = true;
+      component.turnPhase = 'end';
       component.currentPlayerIndex = 1;
       component.currentRound = component.totalRounds;
       component.startingPlayerIndex = 1;
